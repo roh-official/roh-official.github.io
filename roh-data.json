@@ -60,13 +60,13 @@
   "requestForm": "",
   "contactForm": "",
   "season": {
-    "title": "",
+    "title": "2026年12月シーズン",
     "status": "準備中",
-    "start": "",
-    "end": "",
-    "recruitStart": "",
+    "start": "2026-12-14",
+    "end": "2027-01-13",
+    "recruitStart": "2026-12-01",
     "recruitEnd": "",
-    "note": "",
+    "note": "12月シーズンの参加者を募集中です！",
     "participants": []
   },
   "archive": []
