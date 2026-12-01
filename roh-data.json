@@ -1,0 +1,40 @@
+{
+  "discord": "https://discord.gg/huqVCbefW",
+  "x": "https://x.com/rouletteofhell",
+  "news": [
+    {
+      "category": "募集",
+      "title": "毎月月初めに参加者募集開始",
+      "description": "参加条件と応募方法は参加方法をご確認ください。",
+      "date": "",
+      "link": "#join",
+      "linkLabel": "参加方法"
+    },
+    {
+      "category": "公式",
+      "title": "ROH公式Discord",
+      "description": "公式サーバーに参加する",
+      "date": "",
+      "link": "#join",
+      "linkLabel": "公式Discordへの案内"
+    }
+  ],
+  "events": [
+    {
+      "category": "毎月",
+      "title": "ROH キラーチャレンジ",
+      "description": "ランクリセット後にスタート。開催日程は運営からの発表をお待ちください。",
+      "date": "",
+      "link": "#season",
+      "linkLabel": "シーズン情報"
+    },
+    {
+      "category": "ご案内",
+      "title": "特別イベント",
+      "description": "開催情報が決まり次第お知らせします。",
+      "date": "",
+      "link": "",
+      "linkLabel": ""
+    }
+  ]
+}
