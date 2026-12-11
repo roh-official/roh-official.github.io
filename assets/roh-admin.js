@@ -6,7 +6,11 @@ window.rohAdmin = (() => {
     DISCORD_ROLE_REQUIRED: 'ROH Discordサーバーの運営ロールが必要です。',
     DISCORD_RATE_LIMITED: 'Discordが混み合っています。少し待ってから再試行してください。',
     ROH_EDIT_CONFLICT: '他の運営者が更新しました。編集内容を書き出し、最新データを読み込んでから調整してください。',
-    DISCORD_BOT_NOT_CONFIGURED: 'Discord側でロールを変更するには、運営Botの設定が必要です。',
+    DISCORD_BOT_NOT_CONFIGURED: 'Discordと連携するには、運営Botの設定が必要です。',
+    DISCORD_IMPORT_ROLE_MISSING: 'Discordに存在する参加者ロールをシーズンに設定してください。',
+    DISCORD_MEMBER_READ_FAILED: 'Discordのメンバー一覧を取得できません。Botのサーバー参加と Server Members Intent の設定を確認してください。',
+    ROH_ROLE_CHANGED: '取り込み中に参加者ロールが変更されました。画面を再読み込みしてください。',
+    ROH_ROSTER_LOCKED: 'このシーズンの参加者名簿はロックされています。',
     INVALID_ROLE_TARGET: '参加者とシーズンの参加者ロールを確認してください。',
     DISCORD_ROLE_UPDATE_FAILED: 'Discord側でロールを変更できません。参加者のサーバー所属とBotのロール管理権限を確認してください。',
     INVALID_SEASON: 'シーズンの参加者名または使用キラーに重複や空欄があります。',
@@ -43,6 +47,7 @@ window.rohAdmin = (() => {
     byId('roster-discord').value = '';
     byId('roster-name').value = '';
     byId('roster-member-form').hidden = !selected;
+    byId('roster-import-role').disabled = !selected?.role_id;
   }
 
   function showSeasons(list, selected) {
@@ -60,12 +65,12 @@ window.rohAdmin = (() => {
     panel.disabled = true;
     try {
       const result = await request(action, data);
-      const selected = data.season_id || result.seasons.find(
+      const selected = data.season_id || result.seasons?.find(
         season => season.title === data.title?.trim() && (season.start || '') === data.start,
       )?.id;
-      showSeasons(result.seasons, selected);
+      if (result.seasons) showSeasons(result.seasons, selected);
       panel.hidden = false;
-      byId('roster-status').textContent = message;
+      byId('roster-status').textContent = typeof message === 'function' ? message(result) : message;
     } catch (error) {
       byId('roster-status').textContent = error.message;
     } finally {
@@ -112,6 +117,15 @@ window.rohAdmin = (() => {
         season_id: byId('roster-season').value, discord_user_id: byId('roster-discord').value,
         display_name: byId('roster-name').value,
       }, '参加者を保存しました。');
+    };
+    byId('roster-import-role').onclick = () => {
+      const season = seasons.find(row => row.id === byId('roster-season').value);
+      if (!season?.role_id || !confirm(season.title + 'の参加者ロールを持つメンバーを名簿に追加しますか？')) return;
+      byId('roster-status').textContent = 'Discordのメンバーを確認しています…';
+      rosterAction('import_role_members', { season_id: season.id }, result =>
+        '対象 ' + result.matched + ' 人、新規登録 ' + result.added + ' 人。' +
+        (result.seasons ? '' : '画面を再読み込みして名簿を確認してください。'),
+      );
     };
     byId('roster-deactivate').onclick = () => {
       const id = byId('roster-members').value;

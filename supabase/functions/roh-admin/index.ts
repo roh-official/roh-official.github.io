@@ -10,6 +10,44 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 const discordApi = "https://discord.com/api/v10";
 const rosterActions = ["list", "save_season", "save_member", "deactivate_member"];
 
+type DiscordMember = {
+  roles: string[];
+  nick?: string | null;
+  user: { id: string; username: string; global_name?: string | null; bot?: boolean };
+};
+
+async function membersWithRole(guildId: string, roleId: string, botToken: string) {
+  const signal = AbortSignal.timeout(45000);
+  const headers = { Authorization: `Bot ${botToken}` };
+  const guild = `${discordApi}/guilds/${guildId}`;
+  const fetchDiscord = async (url: string) => {
+    const response = await fetch(url, { headers, signal });
+    if (response.status === 429) throw new Error("DISCORD_RATE_LIMITED");
+    if (!response.ok) throw new Error("DISCORD_MEMBER_READ_FAILED");
+    return response.json();
+  };
+  const roles: { id: string }[] = await fetchDiscord(`${guild}/roles`);
+  if (!roles.some(role => role.id === roleId)) throw new Error("DISCORD_IMPORT_ROLE_MISSING");
+
+  const result = new Map<string, { id: string; name: string }>();
+  const limit = 1000;
+  let after = "0";
+  while (true) {
+    const page: DiscordMember[] = await fetchDiscord(`${guild}/members?limit=${limit}&after=${after}`);
+    for (const member of page) {
+      if (!member.user.bot && member.roles.includes(roleId)) {
+        const id = member.user.id;
+        const name = member.nick?.trim() || member.user.global_name?.trim() || member.user.username;
+        result.set(id, { id, name });
+      }
+    }
+    if (page.length < limit) return [...result.values()];
+    const next = page.at(-1)!.user.id;
+    if (BigInt(next) <= BigInt(after)) throw new Error("DISCORD_MEMBER_READ_FAILED");
+    after = next;
+  }
+}
+
 function validSeason(season: unknown): boolean {
   if (!season || typeof season !== "object" || !("participants" in season) || !Array.isArray(season.participants)) return false;
   const names = new Set<string>();
@@ -77,12 +115,35 @@ Deno.serve(async (request) => {
       if (error) return json({ error: error.message === "ROH_EDIT_CONFLICT" ? error.message : "PUBLISH_FAILED" }, error.message === "ROH_EDIT_CONFLICT" ? 409 : 400);
       return json({ ok: true });
     }
-    if (action === "grant_role" || action === "remove_role") {
+    if (["grant_role", "remove_role", "import_role_members"].includes(action)) {
       const botToken = Deno.env.get("ROH_DISCORD_BOT_TOKEN");
       if (!botToken) return json({ error: "DISCORD_BOT_NOT_CONFIGURED" }, 503);
       const { data: seasons, error } = await supabase.rpc("roh_manage_roster", { p_action: "list", p_data: {} });
       if (error) return json({ error: "ROSTER_READ_FAILED" }, 503);
       const season = seasons.find((row: { id: string }) => row.id === data.season_id);
+      if (action === "import_role_members") {
+        if (!season?.role_id || [operator_role_id, guild_id].includes(season.role_id)) {
+          return json({ error: "DISCORD_IMPORT_ROLE_MISSING" }, 400);
+        }
+        let members;
+        try {
+          members = await membersWithRole(guild_id, season.role_id, botToken);
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "";
+          if (code === "DISCORD_RATE_LIMITED") return json({ error: code }, 429);
+          if (code === "DISCORD_IMPORT_ROLE_MISSING") return json({ error: code }, 400);
+          return json({ error: "DISCORD_MEMBER_READ_FAILED" }, 502);
+        }
+        const { data: added, error: importError } = await supabase.rpc("roh_import_discord_roster", {
+          p_season_id: season.id, p_role_id: season.role_id, p_members: members,
+        });
+        if (importError) {
+          const code = importError.message;
+          return json({ error: ["ROH_ROSTER_LOCKED", "ROH_ROLE_CHANGED"].includes(code) ? code : "ROSTER_SAVE_FAILED" }, 409);
+        }
+        const refreshed = await supabase.rpc("roh_manage_roster", { p_action: "list", p_data: {} });
+        return json({ seasons: refreshed.data ?? null, added, matched: members.length });
+      }
       const target = season?.members.find((row: { id: string }) => row.id === data.discord_user_id);
       if (!season?.role_id || season.role_id === operator_role_id || !target || (action === "grant_role" && !target.active)) {
         return json({ error: "INVALID_ROLE_TARGET" }, 400);
