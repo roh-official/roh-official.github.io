@@ -61,10 +61,19 @@
     disc.style.background = values.length ? 'conic-gradient(' + values.map((_, i) =>
       colors[i % colors.length] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg').join(',') + ')' : '#1a2437';
     for (const [index, value] of values.entries()) {
-      const angle = (index + .5) * step * Math.PI / 180;
+      const degrees = (index + .5) * step;
+      const angle = degrees * Math.PI / 180;
       const label = document.createElement('span');
-      label.style.left = (50 + Math.sin(angle) * 35) + '%';
-      label.style.top = (50 - Math.cos(angle) * 35) + '%';
+      const radial = phase === 'order';
+      const distance = radial ? 30 : 35;
+      label.style.left = (50 + Math.sin(angle) * distance) + '%';
+      label.style.top = (50 - Math.cos(angle) * distance) + '%';
+      if (radial) {
+        const rotation = degrees > 180 ? degrees + 90 : degrees - 90;
+        const columns = [...value].reduce((width, char) => width + (/^[ -~]$/.test(char) ? .68 : 1), 0);
+        label.style.setProperty('--label-angle', rotation + 'deg');
+        label.style.setProperty('--label-size', Math.min(3.5, 28 / Math.max(1, columns), 55 / values.length) + 'cqi');
+      }
       label.textContent = value;
       disc.append(label);
     }

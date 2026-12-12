@@ -21,7 +21,8 @@
 .draw-wheel{position:relative;width:100%;height:100%;border:5px solid #b9a2ba;border-radius:50%;box-shadow:0 0 0 1px #211630,0 5px 18px #000a}
 .draw-wheel span{position:absolute;transform:translate(-50%,-50%);width:33%;font-size:clamp(.58rem,1.2vw,.82rem);line-height:1.12;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
 [data-phase=order] .draw-wheel,[data-phase=tier] .draw-wheel{border-color:var(--accent)}
-[data-phase=order] .draw-wheel span{font-weight:700}
+[data-phase=order] .draw-wheel{container-type:inline-size}
+[data-phase=order] .draw-wheel span{width:31%;transform:translate(-50%,-50%) rotate(var(--label-angle));font-size:var(--label-size);line-height:1.35;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-phase=tier] .draw-wheel span{font:700 clamp(1.5rem,5vw,2.5rem) Georgia,serif}
 .draw-wheel[data-dense] span{width:15%;font-size:.52rem}
 .draw-tier-row{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.45rem;margin:.3rem 0;padding:.25rem;border:1px solid #4b5970;border-radius:5px;background:#142034}
