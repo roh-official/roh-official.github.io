@@ -251,6 +251,15 @@
 
   function render() {
     const { person, values, eligible } = drawState();
+    const tierOdds = get('draw-tier-odds');
+    tierOdds.hidden = phase !== 'tier';
+    if (phase === 'tier') {
+      const empty = drawTiers.filter(tier => !values.includes(tier));
+      get('draw-tier-eligible').textContent = '抽選対象　' + values.join('・') + '（' +
+        (values.length === 1 ? '100%' : '各 ' + values.length + '分の1') + '）';
+      get('draw-tier-excluded').textContent = '抽選対象外　S（ルール）' +
+        (empty.length ? ' ／ ' + empty.join('・') + '（キラー未登録）' : '');
+    }
     dialog.dataset.phase = phase;
     get('draw-title').textContent = phaseTitles[phase];
     get('draw-person').textContent = person ?

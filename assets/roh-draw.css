@@ -62,10 +62,13 @@
 .draw-live button{padding:.6rem 1.2rem;border:1px solid #fff9;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
 .draw-live button:disabled{opacity:.65;cursor:default}
 #draw-publication-status{color:var(--accent);overflow-wrap:anywhere}
-#draw-confirmed{padding-bottom:.65rem;margin-bottom:.75rem;border-bottom:1px solid #40516b}
+#draw-confirmed,#draw-tier-odds{padding-bottom:.65rem;margin-bottom:.75rem;border-bottom:1px solid #40516b}
 #draw-confirmed-list{max-height:10rem}
 #draw-confirmed-empty{margin:.3rem 0;color:#d1d9e6;font-size:.9rem}
 .draw-volume{display:inline-flex;align-items:center;gap:.3rem;font-size:.82rem;white-space:nowrap}
 .draw-volume input{width:5.5rem;accent-color:var(--accent)}
 #draw-volume-value{min-width:3.3em;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.draw-volume input{width:4.5rem}}
+#draw-tier-odds p{margin:.35rem 0;overflow-wrap:anywhere}
+#draw-tier-eligible{color:var(--accent);font-weight:700}
+#draw-tier-excluded{font-size:.9rem;color:#d1d9e6}
