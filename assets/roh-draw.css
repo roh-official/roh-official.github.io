@@ -1,0 +1,37 @@
+#roh-draw{--accent:#7cecff;--ink:#f4f7fb;width:min(1510px,calc(100% - 1rem));max-width:none;max-height:calc(100dvh - 1rem);min-height:min(700px,calc(100dvh - 1rem));margin:auto;padding:clamp(.75rem,2vw,2rem);border:1px solid #74889f;border-radius:12px;color:var(--ink);background:linear-gradient(#0a17286b,#0a1425e8),url(forest-hero.png) center/cover}
+#roh-draw::backdrop{background:#02060deb}
+#roh-draw[data-phase=tier]{--accent:#93caff;background:linear-gradient(#132f4a75,#132f4ac7),url(forest-hero.png) center/cover}
+#roh-draw[data-phase=killer]{--accent:#d6a1fd;background:linear-gradient(#21142f65,#120d20e8),url(forest-hero.png) center/cover}
+#roh-draw .draw-top{position:static;display:flex;justify-content:space-between;gap:.45rem;background:transparent;padding:0 0 .6rem;border-bottom:1px solid #7890a47d;color:inherit}
+.draw-top strong{font-size:clamp(1.1rem,3vw,1.8rem);letter-spacing:.18em}
+#draw-title{text-align:center;color:#fff;font:700 clamp(1.65rem,4vw,3rem) Georgia,"Yu Mincho",serif;margin:.8rem 0}
+.draw-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(.75rem,2vw,1.6rem);align-items:start}
+.draw-stage{text-align:center;min-width:0}
+#draw-person{margin:.25rem 0 .65rem;font-weight:750;font-size:clamp(1rem,2.5vw,1.35rem);color:var(--accent)}
+#draw-motion{display:grid;place-items:center;min-height:110px;overflow:hidden;position:relative}
+#draw-status{min-height:1.5em;color:#fff;overflow-wrap:anywhere}
+#draw-spin{background:var(--accent);color:#111d32;border:1px solid #fff9;min-width:min(100%,12rem);font-size:1.1rem;font-weight:750}
+.draw-board{min-width:0;padding:clamp(.55rem,1.3vw,1rem);border:1px solid #8191ac;border-radius:8px;background:#101a2ced}
+.draw-board h3{color:#fff;margin:.1rem 0 .65rem}
+.draw-list{margin:0;padding-left:2rem;max-height:50vh;overflow:auto}
+.draw-list li{padding:.4rem .25rem;border-bottom:1px solid #40516b;overflow-wrap:anywhere}
+.draw-list li[aria-current=true]{color:var(--accent);font-weight:bold}
+.draw-strip{display:flex;gap:.45rem;align-items:center;justify-content:center;width:100%;min-width:0}
+.draw-card{display:grid;place-items:center;text-align:center;width:28%;min-height:3.7rem;box-sizing:border-box;padding:.35rem;background:#1c3653;border:1px solid #728fac;border-radius:6px;opacity:.6;overflow-wrap:anywhere}
+.draw-card:nth-child(2){width:40%;min-height:4.75rem;opacity:1;border:2px solid var(--accent);font-size:clamp(1rem,3vw,1.5rem);box-shadow:0 0 16px #65cdfc54}
+[data-phase=tier] .draw-strip{flex-direction:column;width:min(230px,85%);gap:.3rem}
+[data-phase=tier] .draw-card,[data-phase=tier] .draw-card:nth-child(2){width:100%;min-height:2.6rem;background:#e0f1ff;color:#142d55;font:700 2rem Georgia,serif}
+[data-phase=tier] .draw-card:nth-child(2){min-height:3.75rem;font-size:2.7rem}
+.draw-wheel-frame{position:relative;width:min(100%,360px,55vh);aspect-ratio:1;padding:.35rem}
+.draw-pointer{position:absolute;top:0;left:50%;z-index:2;transform:translateX(-50%);width:0;height:0;border-inline:12px solid transparent;border-top:23px solid #ffc66e;filter:drop-shadow(0 2px 2px #000)}
+.draw-wheel{position:relative;width:100%;height:100%;border:5px solid #b9a2ba;border-radius:50%;box-shadow:0 0 0 1px #211630,0 5px 18px #000a}
+.draw-wheel span{position:absolute;transform:translate(-50%,-50%);width:33%;font-size:clamp(.58rem,1.2vw,.82rem);line-height:1.12;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
+.draw-wheel[data-dense] span{width:15%;font-size:.52rem}
+.draw-tier-row{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.45rem;margin:.3rem 0;padding:.25rem;border:1px solid #4b5970;border-radius:5px;background:#142034}
+.draw-tier-row[data-eligible]{border-color:#ffc270;box-shadow:inset 0 0 0 1px #ffc270}
+.draw-tier-row>b{align-self:center;text-align:center;color:#f5dbb9;font-size:1.25rem}
+.draw-portraits{display:flex;flex-wrap:wrap;gap:.22rem}
+.draw-portrait{display:grid;justify-items:center;width:clamp(2.8rem,6vw,4rem);text-align:center;line-height:1.12;font-size:.65rem;overflow-wrap:anywhere}
+.draw-portrait img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
+.draw-portrait[data-taken]{opacity:.55}
+@media(max-width:680px){.draw-layout{grid-template-columns:1fr}.draw-list{max-height:38vh}.draw-wheel-frame{width:min(95%,290px,47vh)}}
