@@ -84,6 +84,13 @@
     get('draw-board-title').textContent = phase === 'killer' ? person.name + 'のティア表' :
       phase === 'order' ? '決定した順番' : phase === 'tier' ? 'ティア結果' : '最終結果';
     if (phase === 'killer') {
+      if (person.imageUrl) {
+        const submittedImage = document.createElement('img');
+        submittedImage.className = 'draw-submitted-image';
+        submittedImage.src = person.imageUrl;
+        submittedImage.alt = person.name + 'の提出済みティア表';
+        board.append(submittedImage);
+      }
       for (const tier of tierOrder) {
         const row = document.createElement('div');
         row.className = 'draw-tier-row';
@@ -211,6 +218,9 @@
       if (spinButton.disabled) return;
     }
     dialog.close();
+    for (const record of [...remaining, ...order]) {
+      if (record.imageUrl) URL.revokeObjectURL(record.imageUrl);
+    }
   }
   get('draw-close').onclick = closeDraw;
   dialog.oncancel = event => { event.preventDefault(); closeDraw(); };
@@ -227,7 +237,8 @@
     openButton.disabled = true;
     output.textContent = '提出済みのティア表を読み込んでいます…';
     try {
-      const { submissions } = await rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
+      const { submissions: siteSubmissions } = await rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
+      const submissions = await rohDrawLegacy.merge(seasonId, siteSubmissions);
       if (select.value !== seasonId) return;
       if (!submissions.length) throw Error('このシーズンには有効な参加者がいません。');
       const missing = submissions.filter(person => !person.submitted);
@@ -237,7 +248,8 @@
       if (new Set(submissions.map(p => normalize(p.name))).size !== submissions.length) {
         throw Error('同じ表示名の参加者がいます。運営名簿で名前を区別してください。');
       }
-      remaining = submissions;
+      remaining = submissions.map(({ image, ...person }) =>
+        ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
       order = [];
       used = new Set();
       phase = 'order';
