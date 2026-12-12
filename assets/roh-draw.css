@@ -22,9 +22,9 @@
 .draw-wheel span{position:absolute;transform:translate(-50%,-50%);width:33%;font-size:clamp(.58rem,1.2vw,.82rem);line-height:1.12;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
 [data-phase=order] .draw-wheel,[data-phase=tier] .draw-wheel{border-color:var(--accent)}
 [data-phase=order] .draw-wheel{container-type:inline-size}
-[data-phase=order] .draw-wheel span{width:31%;transform:translate(-50%,-50%) rotate(var(--label-angle));font-size:var(--label-size);line-height:1.35;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-phase=order] .draw-wheel span{width:36%;transform:translate(-50%,-50%) rotate(var(--label-angle));font-size:var(--label-size);line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-phase=tier] .draw-wheel span{font:700 min(5vw,var(--tier-label-size)) Georgia,serif}
-.draw-wheel[data-dense] span{width:15%;font-size:.52rem}
+[data-phase=killer] .draw-wheel[data-dense] span{width:15%;font-size:.52rem}
 .draw-tier-row{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.45rem;margin:.3rem 0;padding:.25rem;border:1px solid #4b5970;border-radius:5px;background:#142034}
 .draw-tier-row[data-eligible]{border-color:#ffc270;box-shadow:inset 0 0 0 1px #ffc270}
 .draw-tier-row>b{align-self:center;text-align:center;color:#f5dbb9;font-size:1.25rem}

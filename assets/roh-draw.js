@@ -26,7 +26,7 @@
   const wheelDurations = { order: 6000, tier: 6000, killer: 7000 };
   const wheelColors = {
     order: ['#163b53', '#277e73', '#6e4d86'],
-    tier: ['#18376a', '#3978ab', '#704c88'],
+    tier: ['#804764', '#286c9a', '#23675a', '#49366f'],
     killer: ['#352351', '#79457d', '#346783'],
   };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -95,13 +95,11 @@
     tone.stop(time + length);
   }
 
-  function startWheelSound(progress, degrees, segments) {
+  function startWheelSound(progress, degrees, count) {
     let previous = 0;
     let frame;
     function tick() {
-      const travelled = progress() * degrees;
-      const sector = Math.floor(travelled / 360) * segments.length +
-        segments.filter(segment => travelled % 360 >= 360 - segment.start).length;
+      const sector = Math.floor(progress() * degrees * count / 360);
       if (sector > previous) playTone(690, .045, .115);
       previous = sector;
       frame = requestAnimationFrame(tick);
@@ -136,15 +134,34 @@
     return { names: [], tiers: new Set() };
   }
 
+  const weightOfTier = tier => tierWeights[drawTiers.indexOf(tier)];
+
+  function commonDivisor(a, b) {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+
   function wheelSegments(values) {
-    const weights = values.map(value => phase === 'tier' ? tierWeights[drawTiers.indexOf(value)] : 1);
-    const total = weights.reduce((sum, weight) => sum + weight, 0);
-    let upper = 0;
-    return weights.map((weight, index) => {
-      const start = 360 * upper / total;
-      upper += weight;
-      return { start, end: 360 * upper / total, upper, chance: weight / total, value: values[index] };
-    });
+    let slots = values;
+    if (phase === 'tier' && values.length) {
+      const divisor = values.map(weightOfTier).reduce(commonDivisor);
+      const counts = values.map(value => ({ value, count: weightOfTier(value) / divisor }));
+      const total = counts.reduce((sum, tier) => sum + tier.count, 0);
+      if (total > values.length) {
+        slots = new Array(total);
+        let position = 0;
+        // Fill every other slot first so repeated tiers stay apart whenever possible.
+        for (const { value, count } of counts.sort((a, b) => b.count - a.count)) {
+          for (let i = 0; i < count; i++) {
+            if (position >= total) position = 1;
+            slots[position] = value;
+            position += 2;
+          }
+        }
+      }
+    }
+    const step = 360 / slots.length;
+    return slots.map((value, index) => ({ value, start: index * step, end: (index + 1) * step }));
   }
 
   tierSettings.onsubmit = event => {
@@ -165,28 +182,29 @@
     const count = segments.length;
     if (count > 12) disc.dataset.dense = '';
     const colors = wheelColors[phase];
-    const gradient = segments.map(({ start, end }, i) => {
+    const gradient = segments.map(({ start, end, value }, i) => {
       const finalOddSegment = count % 2 === 1 && i === count - 1;
-      const color = colors[finalOddSegment ? 2 : i % 2];
+      const color = colors[phase === 'tier' ? drawTiers.indexOf(value) : finalOddSegment ? 2 : i % 2];
       const edge = end - Math.min(.8, (end - start) / 8);
       return color + ' ' + start + 'deg ' + edge + 'deg, #e2effaa6 ' + edge + 'deg ' + end + 'deg';
     });
     disc.style.background = count > 1 ? 'conic-gradient(' + gradient.join(',') + ')' :
-      count === 1 ? colors[0] : '#1a2437';
+      count === 1 ? colors[phase === 'tier' ? drawTiers.indexOf(segments[0].value) : 0] : '#1a2437';
     for (const { start, end, value } of segments) {
       const degrees = (start + end) / 2;
       const angle = degrees * Math.PI / 180;
       const label = document.createElement('span');
       const radial = phase === 'order';
-      const distance = radial ? 30 : 35;
+      const distance = radial ? 28.5 : 35;
       label.style.left = (50 + Math.sin(angle) * distance) + '%';
       label.style.top = (50 - Math.cos(angle) * distance) + '%';
       if (radial) {
         const rotation = degrees > 180 ? degrees + 90 : degrees - 90;
         const columns = [...value].reduce((width, char) => width + (/^[ -~]$/.test(char) ? .68 : 1), 0);
         label.style.setProperty('--label-angle', rotation + 'deg');
-        label.style.setProperty('--label-size', Math.min(3.5, 28 / Math.max(1, columns), 55 / count) + 'cqi');
+        label.style.setProperty('--label-size', Math.min(4.5, 33 / Math.max(1, columns), 54 / count) + 'cqi');
       }
+      if (phase === 'tier' && count > 72) continue;
       if (phase === 'tier') label.style.setProperty('--tier-label-size', Math.min(40, (end - start) * 1.6) + 'px');
       label.textContent = value;
       disc.append(label);
@@ -397,9 +415,11 @@
       tierNext.disabled = tierCursor === order.length - 1;
       toKillers.disabled = !allTiersDrawn();
       const empty = drawTiers.filter(tier => !values.includes(tier));
-      const equal = segments.every(segment => segment.chance === segments[0].chance);
+      const weights = values.map(weightOfTier);
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      const equal = weights.every(weight => weight === weights[0]);
       const odds = equal ? values.join('・') + '（' + (values.length === 1 ? '100%' : '各 ' + values.length + '分の1') + '）' :
-        segments.map(({ value, chance }) => value + ' ' + percentage.format(chance)).join(' ／ ');
+        values.map((value, i) => value + ' ' + percentage.format(weights[i] / total)).join(' ／ ');
       get('draw-tier-eligible').textContent = '抽選対象　' + odds;
       get('draw-tier-current-ratio').textContent = '設定比率　' + drawTiers.map((tier, i) => tier + ' ' + tierWeights[i]).join(' ／ ');
       get('draw-tier-excluded').textContent = '抽選対象外　S（ルール）' +
@@ -451,9 +471,8 @@
     const { values, person } = drawState();
     if (phase === 'tier' && person.tier && !confirm(person.name + 'のティアを引き直しますか？')) return;
     const segments = wheelSegments(values);
-    const ticket = values.length ? randomIndex(segments.at(-1).upper) : 0;
-    const index = segments.findIndex(segment => ticket < segment.upper);
-    const name = values[index] || '';
+    const index = segments.length ? randomIndex(segments.length) : 0;
+    const name = segments[index]?.value || '';
     busy = true;
     manualFields.disabled = true;
     for (const button of screenButtons) button.disabled = true;
@@ -476,7 +495,7 @@
       const stopSound = startWheelSound(() => {
         if (animation) return animation.effect.getComputedTiming().progress ?? 0;
         return 1 - (1 - Math.min(1, (performance.now() - start) / duration)) ** 3;
-      }, degrees, segments);
+      }, degrees, segments.length);
       try {
         if (animation) await animation.finished;
         else {
