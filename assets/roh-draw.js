@@ -117,7 +117,7 @@
     return value[0] % length;
   }
 
-  function availableKillers(person) {
+  function availableKillers(person, ownKiller = '') {
     const startingIndex = tierOrder.indexOf(person.tier);
     for (let distance = 0; distance <= 1; distance++) {
       const candidates = new Map();
@@ -126,7 +126,7 @@
         if (Math.abs(index - startingIndex) !== distance) continue;
         for (const name of person.tiers[tier]) {
           const key = killerKey(name);
-          if (used.has(key)) continue;
+          if (used.has(key) && key !== ownKiller) continue;
           candidates.set(key, name);
           tiers.add(tier);
         }
@@ -203,7 +203,7 @@
     if (phase === 'killer') {
       for (const entry of order.slice(0, killerCursor)) {
         const row = document.createElement('li');
-        row.textContent = entry.name + ' ／ ' + (entry.killer || '候補なし');
+        row.textContent = entry.name + ' ／ ' + (entry.killer || '候補なし') + (entry.killerManual ? '（手動）' : '');
         confirmedList.append(row);
       }
       get('draw-confirmed-empty').hidden = killerCursor > 0;
@@ -260,7 +260,7 @@
       const item = document.createElement('li');
       if (phase === 'tier' && i === tierCursor) item.setAttribute('aria-current', 'true');
       item.textContent = [entry.name, phase === 'order' ? '' : entry.tier || '抽選待ち',
-        phase === 'done' ? entry.killer || '候補なし' : ''].filter(Boolean).join(' ／ ');
+        phase === 'done' ? (entry.killer || '候補なし') + (entry.killerManual ? '（手動）' : '') : ''].filter(Boolean).join(' ／ ');
       list.append(item);
     }
     board.append(list);
@@ -318,10 +318,59 @@
   toKillers.onclick = () => selectScreen('killer');
   backToTiers.onclick = () => selectScreen('tier');
 
+  const manualForm = get('draw-killer-manual');
+  const manualFields = get('draw-killer-manual-fields');
+  const manualPerson = get('draw-killer-manual-person');
+  const manualChoice = get('draw-killer-manual-choice');
+  const manualNote = get('draw-killer-manual-note');
+  const canEditKiller = () => phase === 'killer' && !busy && !publishButton.disabled;
+
+  function manualCandidates(entry) {
+    return entry ? availableKillers(entry, entry.killer ? killerKey(entry.killer) : '').names : [];
+  }
+
+  function updateManualChoices() {
+    const entry = order[Number(manualPerson.value)];
+    const choices = manualCandidates(entry);
+    manualChoice.replaceChildren(new Option('選択してください', ''), ...choices.map(name => new Option(name, name)));
+    manualChoice.disabled = !choices.length;
+    manualForm.querySelector('button').disabled = !choices.length;
+    manualNote.textContent = !choices.length ? '選べる未使用のキラーがいません。' :
+      entry.killer ? '現在のキラー　' + entry.killer : '';
+  }
+
+  manualPerson.onchange = updateManualChoices;
+  manualForm.onsubmit = event => {
+    event.preventDefault();
+    if (!canEditKiller()) return;
+    const index = Number(manualPerson.value);
+    const entry = order[index];
+    const name = manualChoice.value;
+    if (index > killerCursor || !manualCandidates(entry).includes(name) || entry.killer === name) return;
+    if (!confirm(entry.name + 'のキラーを「' + name + '」で手動確定しますか？')) return;
+    entry.killerManual = true;
+    if (index === killerCursor) {
+      commitResult(name);
+    } else {
+      if (entry.killer) used.delete(killerKey(entry.killer));
+      entry.killer = name;
+      used.add(killerKey(name));
+    }
+    render();
+  };
+
   function render() {
     const { person, values, eligible } = drawState();
     const segments = wheelSegments(values);
     const isSetup = phase === 'setup';
+    manualForm.hidden = phase !== 'killer' || publishButton.disabled;
+    manualFields.disabled = !canEditKiller();
+    if (!manualForm.hidden) {
+      manualPerson.replaceChildren(...order.slice(0, killerCursor + 1).map((entry, i) =>
+        new Option(entry.name + (i === killerCursor ? '（抽選中）' : ''), i)));
+      manualPerson.value = String(Math.min(killerCursor, order.length - 1));
+      updateManualChoices();
+    }
     const stageComplete = phase === 'order' && !remaining.length || phase === 'killer' && allKillersDrawn();
     const tierReadOnly = phase === 'tier' && killerCursor > 0;
     screenNavigation.hidden = isSetup;
@@ -403,6 +452,7 @@
     const index = segments.findIndex(segment => ticket < segment.upper);
     const name = values[index] || '';
     busy = true;
+    manualFields.disabled = true;
     for (const button of screenButtons) button.disabled = true;
     tierNavigation.disabled = true;
     backToTiers.hidden = true;
