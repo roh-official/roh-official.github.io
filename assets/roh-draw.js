@@ -13,6 +13,8 @@
   const portraits = new Map(window.rohKillers.flatMap(killer =>
     [killer.name, ...(killer.aliases || [])].map(name => [normalize(name), killer])));
   const killerKey = name => normalize(portraits.get(normalize(name))?.name || name);
+  const wheelDuration = 7000;
+  const reelDurations = Array.from({ length: 20 }, (_, step) => 72 + step * 24);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let phase, remaining, order, cursor, used, busy = false;
 
@@ -188,17 +190,23 @@
     busy = true;
     spinButton.disabled = true;
     if (name) {
+      get('draw-status').textContent = '抽選中…';
+      if (reducedMotion.matches) {
+        const duration = phase === 'killer' ? wheelDuration : reelDurations.reduce((sum, step) => sum + step, 0);
+        await new Promise(resolve => setTimeout(resolve, duration));
+      }
       if (phase === 'killer') {
         const disc = motion.querySelector('.draw-wheel');
         const target = 1440 - (index + .5) * 360 / values.length;
         await disc.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + target + 'deg)' }],
-          { duration: reducedMotion.matches ? 1 : 3500, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
+          { duration: reducedMotion.matches ? 1 : wheelDuration, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
       } else if (!reducedMotion.matches) {
-        for (let tick = 0; tick < 12; tick++) {
-          const lane = strip(values, tick === 11 ? index : (index + tick + 1) % values.length);
+        for (const [step, duration] of reelDurations.entries()) {
+          const last = step === reelDurations.length - 1;
+          const lane = strip(values, last ? index : (index + step + 1) % values.length);
           const offset = phase === 'tier' ? 'translateY(-12px)' : 'translateX(18px)';
           await lane.animate([{ transform: offset, opacity: .65 }, { transform: 'none', opacity: 1 }],
-            { duration: 100 + tick * 26 }).finished;
+            { duration }).finished;
         }
       } else strip(values, index);
     }
