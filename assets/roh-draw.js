@@ -14,6 +14,11 @@
   let audioContext, audioOutput, soundEnabled = true;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
   const drawTiers = tierOrder.slice(1);
+  const tierSettings = get('draw-tier-settings');
+  const weightFields = get('draw-tier-weights');
+  const percentage = new Intl.NumberFormat('ja', { style: 'percent', maximumFractionDigits: 2 });
+  let tierWeights = [1, 1, 1, 1];
+  let tierWeightsLocked = false;
   const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
   const normalize = value => value.normalize('NFKC').trim().toLowerCase();
   const portraits = new Map(window.rohKillers.flatMap(killer =>
@@ -91,11 +96,13 @@
     tone.stop(time + length);
   }
 
-  function startWheelSound(progress, degrees, count) {
+  function startWheelSound(progress, degrees, segments) {
     let previous = 0;
     let frame;
     function tick() {
-      const sector = Math.floor(progress() * degrees * count / 360);
+      const travelled = progress() * degrees;
+      const sector = Math.floor(travelled / 360) * segments.length +
+        segments.filter(segment => travelled % 360 >= 360 - segment.start).length;
       if (sector > previous) playTone(690, .045, .115);
       previous = sector;
       frame = requestAnimationFrame(tick);
@@ -130,28 +137,46 @@
     return { names: [], tiers: new Set() };
   }
 
-  function wheel(values) {
+  function wheelSegments(values) {
+    const weights = values.map(value => phase === 'tier' ? tierWeights[drawTiers.indexOf(value)] : 1);
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let upper = 0;
+    return weights.map((weight, index) => {
+      const start = 360 * upper / total;
+      upper += weight;
+      return { start, end: 360 * upper / total, upper, chance: weight / total, value: values[index] };
+    });
+  }
+
+  tierSettings.onsubmit = event => {
+    event.preventDefault();
+    if (tierWeightsLocked) return;
+    tierWeights = [...weightFields.querySelectorAll('input')].map(input => input.valueAsNumber);
+    get('draw-tier-weight-status').textContent = 'A・B・C・D の比率を ' + tierWeights.join(' : ') + ' に設定しました。';
+    tierSettings.querySelector('details').open = false;
+    if (phase === 'tier') render();
+  };
+
+  function wheel(segments) {
     const frame = document.createElement('div');
     frame.className = 'draw-wheel-frame';
     const pointer = document.createElement('div');
     pointer.className = 'draw-pointer';
     const disc = document.createElement('div');
     disc.className = 'draw-wheel';
-    if (values.length > 12) disc.dataset.dense = '';
+    const count = segments.length;
+    if (count > 12) disc.dataset.dense = '';
     const colors = wheelColors[phase];
-    const step = 360 / values.length;
-    const segments = values.map((_, i) => {
-      const finalOddSegment = values.length % 2 === 1 && i === values.length - 1;
+    const gradient = segments.map(({ start, end }, i) => {
+      const finalOddSegment = count % 2 === 1 && i === count - 1;
       const color = colors[finalOddSegment ? 2 : i % 2];
-      const start = i * step;
-      const end = (i + 1) * step;
-      const edge = end - Math.min(.8, step / 8);
+      const edge = end - Math.min(.8, (end - start) / 8);
       return color + ' ' + start + 'deg ' + edge + 'deg, #e2effaa6 ' + edge + 'deg ' + end + 'deg';
     });
-    disc.style.background = values.length > 1 ? 'conic-gradient(' + segments.join(',') + ')' :
-      values.length === 1 ? colors[0] : '#1a2437';
-    for (const [index, value] of values.entries()) {
-      const degrees = (index + .5) * step;
+    disc.style.background = count > 1 ? 'conic-gradient(' + gradient.join(',') + ')' :
+      count === 1 ? colors[0] : '#1a2437';
+    for (const { start, end, value } of segments) {
+      const degrees = (start + end) / 2;
       const angle = degrees * Math.PI / 180;
       const label = document.createElement('span');
       const radial = phase === 'order';
@@ -162,8 +187,9 @@
         const rotation = degrees > 180 ? degrees + 90 : degrees - 90;
         const columns = [...value].reduce((width, char) => width + (/^[ -~]$/.test(char) ? .68 : 1), 0);
         label.style.setProperty('--label-angle', rotation + 'deg');
-        label.style.setProperty('--label-size', Math.min(3.5, 28 / Math.max(1, columns), 55 / values.length) + 'cqi');
+        label.style.setProperty('--label-size', Math.min(3.5, 28 / Math.max(1, columns), 55 / count) + 'cqi');
       }
+      if (phase === 'tier') label.style.setProperty('--tier-label-size', Math.min(40, (end - start) * 1.6) + 'px');
       label.textContent = value;
       disc.append(label);
     }
@@ -188,19 +214,15 @@
     get('draw-board-title').textContent = phase === 'killer' ? person.name + 'のティア表' :
       phase === 'order' ? '決定した順番' : phase === 'tier' ? 'ティア結果' : '最終結果';
     if (phase === 'killer') {
-      if (person.imageUrl) {
-        const submittedImage = document.createElement('img');
-        submittedImage.className = 'draw-submitted-image';
-        submittedImage.src = person.imageUrl;
-        submittedImage.alt = person.name + 'の提出済みティア表';
-        board.append(submittedImage);
-      }
-      for (const tier of tierOrder) {
+      const displayTiers = [person.tier, ...tierOrder.filter(tier => tier !== person.tier)];
+      for (const tier of displayTiers) {
         const row = document.createElement('div');
         row.className = 'draw-tier-row';
         if (eligible.has(tier)) row.dataset.eligible = '';
+        if (tier === person.tier) row.dataset.drawn = '';
         const title = document.createElement('b');
         title.textContent = tier;
+        if (tier === person.tier) title.setAttribute('aria-label', '当選ティア ' + tier);
         const cards = document.createElement('div');
         cards.className = 'draw-portraits';
         for (const name of person.tiers[tier]) {
@@ -223,6 +245,13 @@
         }
         row.append(title, cards);
         board.append(row);
+      }
+      if (person.imageUrl) {
+        const submittedImage = document.createElement('img');
+        submittedImage.className = 'draw-submitted-image';
+        submittedImage.src = person.imageUrl;
+        submittedImage.alt = person.name + 'の提出済みティア表';
+        board.append(submittedImage);
       }
       return;
     }
@@ -251,12 +280,18 @@
 
   function render() {
     const { person, values, eligible } = drawState();
+    const segments = wheelSegments(values);
+    tierSettings.hidden = phase !== 'order' && phase !== 'tier';
+    weightFields.disabled = tierWeightsLocked;
     const tierOdds = get('draw-tier-odds');
     tierOdds.hidden = phase !== 'tier';
     if (phase === 'tier') {
       const empty = drawTiers.filter(tier => !values.includes(tier));
-      get('draw-tier-eligible').textContent = '抽選対象　' + values.join('・') + '（' +
-        (values.length === 1 ? '100%' : '各 ' + values.length + '分の1') + '）';
+      const equal = segments.every(segment => segment.chance === segments[0].chance);
+      const odds = equal ? values.join('・') + '（' + (values.length === 1 ? '100%' : '各 ' + values.length + '分の1') + '）' :
+        segments.map(({ value, chance }) => value + ' ' + percentage.format(chance)).join(' ／ ');
+      get('draw-tier-eligible').textContent = '抽選対象　' + odds;
+      get('draw-tier-current-ratio').textContent = '設定比率　' + drawTiers.map((tier, i) => tier + ' ' + tierWeights[i]).join(' ／ ');
       get('draw-tier-excluded').textContent = '抽選対象外　S（ルール）' +
         (empty.length ? ' ／ ' + empty.join('・') + '（キラー未登録）' : '');
     }
@@ -275,7 +310,7 @@
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
     motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     if (phase === 'done') motion.replaceChildren();
-    else wheel(values);
+    else wheel(segments);
   }
 
   function commitResult(name, index) {
@@ -295,7 +330,13 @@
   spinButton.onclick = async () => {
     if (busy || phase === 'done') return;
     const { values } = drawState();
-    const index = values.length ? randomIndex(values.length) : 0;
+    const segments = wheelSegments(values);
+    const ticket = values.length ? randomIndex(segments.at(-1).upper) : 0;
+    const index = segments.findIndex(segment => ticket < segment.upper);
+    if (phase === 'tier') {
+      tierWeightsLocked = true;
+      weightFields.disabled = true;
+    }
     const name = values[index] || '';
     busy = true;
     spinButton.disabled = true;
@@ -304,7 +345,8 @@
       get('draw-status').textContent = '抽選中…';
       const duration = wheelDurations[phase];
       const disc = motion.querySelector('.draw-wheel');
-      const degrees = 1440 - (index + .5) * 360 / values.length;
+      const { start: lower, end: upper } = segments[index];
+      const degrees = 1440 - (lower + upper) / 2;
       const rotation = 'rotate(' + degrees + 'deg)';
       enableAudio();
       const animation = reducedMotion.matches ? null :
@@ -314,7 +356,7 @@
       const stopSound = startWheelSound(() => {
         if (animation) return animation.effect.getComputedTiming().progress ?? 0;
         return 1 - (1 - Math.min(1, (performance.now() - start) / duration)) ** 3;
-      }, degrees, values.length);
+      }, degrees, segments);
       try {
         if (animation) await animation.finished;
         else {
@@ -369,6 +411,7 @@
     order = [];
     used = new Set();
     phase = 'order';
+    tierWeightsLocked = false;
     cursor = 0;
     busy = false;
     spinButton.disabled = false;
