@@ -1,0 +1,17 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f2f5fa;background:#101c2e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:linear-gradient(#101c2ebd,#101c2e),url(forest-hero.png) center top/cover fixed}
+header{display:flex;align-items:center;justify-content:space-between;padding:1rem max(1.2rem,calc((100% - 850px)/2));background:#0c1627;border-bottom:1px solid #506583}
+header a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.14em}
+main{width:min(850px,calc(100% - 2rem));margin:2rem auto;padding:clamp(1rem,4vw,2rem);background:#101e30;border:1px solid #506583;border-radius:14px}
+h1{margin-top:0}button,select,textarea{font:inherit}
+button,select{border:1px solid #6f93b8;border-radius:8px;padding:.65rem .85rem;background:#203754;color:#fff}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button[value=submit]{background:#bce2ff;color:#102133;font-weight:700}
+select{margin-left:.5rem;max-width:100%}
+.tiers{display:grid;gap:.65rem;margin:1.25rem 0}
+.tiers label{display:grid;grid-template-columns:3.25rem minmax(0,1fr);align-items:stretch;min-height:5rem}
+.tiers strong{display:grid;place-items:center;font-size:1.6rem;background:#d6e9fa;color:#112843;border-radius:8px 0 0 8px}
+.tiers textarea{width:100%;min-height:5rem;padding:.6rem .8rem;resize:vertical;border:1px solid #55708f;border-radius:0 8px 8px 0;background:#13243a;color:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem}

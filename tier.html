@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ティア表作成 | ROH</title>
+<link rel="stylesheet" href="assets/roh-tier.css">
+<script src="assets/roh-store.js" defer></script>
+<script src="assets/roh-tier.js" defer></script>
+</head>
+<body>
+<header><a href="index.html">ROH</a><button id="sign-out" hidden>ログアウト</button></header>
+<main>
+<h1>ティア表を作る</h1>
+<button id="sign-in" hidden>Discordでログイン</button>
+<p id="tier-status" role="status">読み込み中…</p>
+<form id="tier-form" hidden>
+<label for="tier-season">シーズン</label>
+<select id="tier-season"></select>
+<p id="tier-member"></p>
+<p>使えるキラーの名前を、各ティアに1行ずつ入力してください。</p>
+<div class="tiers" id="tier-rows"></div>
+<div class="actions"><button type="submit" value="draft">下書きを保存</button><button type="submit" value="submit">運営に提出</button></div>
+</form>
+</main>
+</body>
+</html>

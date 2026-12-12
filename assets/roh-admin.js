@@ -47,6 +47,7 @@ window.rohAdmin = (() => {
     byId('roster-discord').value = '';
     byId('roster-name').value = '';
     byId('roster-member-form').hidden = !selected;
+    byId('tier-submission-list').replaceChildren();
     byId('roster-import-role').disabled = !selected?.role_id;
   }
 
@@ -80,9 +81,17 @@ window.rohAdmin = (() => {
   }
 
   async function init() {
+    const oauthParameters = new URLSearchParams(location.search);
+    const tierLoginPending = sessionStorage.getItem('roh-tier-login-pending') === '1' &&
+      (oauthParameters.has('code') || oauthParameters.has('error'));
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.95.3');
     client = createClient(rohStore.url, rohStore.key, { auth: { flowType: 'pkce' } });
     const { data: { session } } = await client.auth.getSession();
+    if (tierLoginPending) {
+      sessionStorage.removeItem('roh-tier-login-pending');
+      location.replace('tier.html');
+      return;
+    }
     byId('discord-login').onclick = async () => {
       const { error } = await client.auth.signInWithOAuth({
         provider: 'discord', options: {
@@ -97,7 +106,39 @@ window.rohAdmin = (() => {
       location.reload();
     };
     byId('discord-logout').hidden = !session;
-    byId('roster-season').onchange = showSeason;
+    byId('roster-season').onchange = () => {
+      byId('tier-submission-list').replaceChildren();
+      showSeason();
+    };
+    byId('roster-list-tiers').onclick = async () => {
+      const seasonId = byId('roster-season').value;
+      const output = byId('tier-submission-list');
+      output.textContent = '提出状況を読み込んでいます…';
+      try {
+        const { submissions } = await request('list_submitted_tiers', { season_id: seasonId });
+        if (byId('roster-season').value !== seasonId) return;
+        output.replaceChildren();
+        const summary = document.createElement('p');
+        summary.textContent = submissions.filter(row => row.submitted).length + ' / ' + submissions.length + '人提出済み';
+        output.append(summary);
+        for (const row of submissions) {
+          const item = document.createElement('details');
+          const name = document.createElement('summary');
+          name.textContent = row.name + (row.submitted ? '（提出済み）' : '（未提出）');
+          item.append(name);
+          if (row.submitted) {
+            for (const tier of ['S', 'A', 'B', 'C', 'D']) {
+              const line = document.createElement('p');
+              line.textContent = tier + '　' + (row.tiers[tier].join('、') || '—');
+              item.append(line);
+            }
+          }
+          output.append(item);
+        }
+      } catch (error) {
+        if (byId('roster-season').value === seasonId) output.textContent = error.message;
+      }
+    };
     byId('roster-members').onchange = event => {
       const member = seasons.find(season => season.id === byId('roster-season').value)?.members.find(row => row.id === event.target.value);
       byId('roster-discord').value = member?.id || '';

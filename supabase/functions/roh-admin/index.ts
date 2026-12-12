@@ -104,6 +104,12 @@ Deno.serve(async (request) => {
       return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
     }
 
+    if (action === "list_submitted_tiers") {
+      const { data: submissions, error } = await supabase.rpc("roh_list_submitted_tiers", { p_season_id: data.season_id });
+      if (error) return json({ error: "TIER_READ_FAILED" }, 400);
+      return json({ submissions });
+    }
+
     if (action === "publish") {
       if (!data || typeof data !== "object" || Array.isArray(data)) return json({ error: "INVALID_DATA" }, 400);
       if (data.season && !validSeason(data.season.payload)) return json({ error: "INVALID_SEASON" }, 400);
