@@ -51,7 +51,10 @@
 .draw-live #roh-draw .draw-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.8rem;margin-bottom:.5rem}
 .draw-season-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .7rem;min-width:0;overflow-wrap:anywhere}
 .draw-live #draw-title{margin:0;font-size:clamp(1.65rem,3.2vw,3rem);line-height:1.2}
-.draw-live #draw-reset{justify-self:end}
+.draw-controls{display:flex;justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
+.draw-live #draw-sound{background:#1e3450;color:#f4f7fb}
+.draw-live #draw-sound[aria-pressed=false]{background:#162233;color:#bfcadd}
+@media(max-width:680px){.draw-controls button{font-size:.82rem;padding:.45rem .6rem}}
 @media(max-width:680px){
   .draw-live #roh-draw .draw-top{grid-template-columns:minmax(0,1fr) auto}
   .draw-live #draw-title{grid-column:1/-1;grid-row:2}

@@ -6,7 +6,9 @@
   const spinButton = get('draw-spin');
   const publishButton = get('draw-publish');
   const resetButton = get('draw-reset');
+  const soundButton = get('draw-sound');
   let publish, roster, started = false;
+  let audioContext, audioOutput, soundEnabled = true;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
   const drawTiers = tierOrder.slice(1);
   const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
@@ -22,6 +24,59 @@
   };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let phase, remaining, order, cursor, used, busy = false;
+
+  function enableAudio() {
+    if (!soundEnabled) return;
+    try {
+      if (!audioContext) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioContext = new AudioContext();
+        audioOutput = audioContext.createGain();
+        audioOutput.gain.value = .65;
+        audioOutput.connect(audioContext.destination);
+      }
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    } catch {
+      // Audio availability must not interrupt the draw.
+    }
+  }
+
+  soundButton.onclick = () => {
+    soundEnabled = !soundEnabled;
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+    soundButton.textContent = soundEnabled ? '効果音 ON' : '効果音 OFF';
+    if (audioOutput) audioOutput.gain.value = soundEnabled ? .65 : 0;
+    enableAudio();
+  };
+
+  function playTone(frequency, length, volume, delay = 0) {
+    if (!soundEnabled || audioContext?.state !== 'running' || !audioOutput) return;
+    const time = audioContext.currentTime + delay;
+    const tone = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    tone.type = 'triangle';
+    tone.frequency.value = frequency;
+    envelope.gain.setValueAtTime(.001, time);
+    envelope.gain.exponentialRampToValueAtTime(volume, time + .008);
+    envelope.gain.exponentialRampToValueAtTime(.001, time + length);
+    tone.connect(envelope).connect(audioOutput);
+    tone.start(time);
+    tone.stop(time + length);
+  }
+
+  function startWheelSound(progress, degrees, count) {
+    let previous = 0;
+    let frame;
+    function tick() {
+      const sector = Math.floor(progress() * degrees * count / 360);
+      if (sector > previous) playTone(690, .045, .115);
+      previous = sector;
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }
 
   function randomIndex(length) {
     const maximum = 0x100000000 - 0x100000000 % length;
@@ -214,14 +269,28 @@
       get('draw-status').textContent = '抽選中…';
       const duration = wheelDurations[phase];
       const disc = motion.querySelector('.draw-wheel');
-      const rotation = 'rotate(' + (1440 - (index + .5) * 360 / values.length) + 'deg)';
-      if (reducedMotion.matches) {
-        await new Promise(resolve => setTimeout(resolve, duration));
-        disc.style.transform = rotation;
-      } else {
-        await disc.animate([{ transform: 'rotate(0deg)' }, { transform: rotation }],
-          { duration, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
+      const degrees = 1440 - (index + .5) * 360 / values.length;
+      const rotation = 'rotate(' + degrees + 'deg)';
+      enableAudio();
+      const animation = reducedMotion.matches ? null :
+        disc.animate([{ transform: 'rotate(0deg)' }, { transform: rotation }],
+          { duration, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' });
+      const start = performance.now();
+      const stopSound = startWheelSound(() => {
+        if (animation) return animation.effect.getComputedTiming().progress ?? 0;
+        return 1 - (1 - Math.min(1, (performance.now() - start) / duration)) ** 3;
+      }, degrees, values.length);
+      try {
+        if (animation) await animation.finished;
+        else {
+          await new Promise(resolve => setTimeout(resolve, duration));
+          disc.style.transform = rotation;
+        }
+      } finally {
+        stopSound();
       }
+      playTone(523.25, .16, .16);
+      playTone(783.99, .32, .16, .09);
     }
     get('draw-status').textContent = name ? '結果　' + name : '候補なし';
     spinButton.textContent = '次へ';
