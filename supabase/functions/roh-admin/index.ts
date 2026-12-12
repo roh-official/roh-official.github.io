@@ -83,26 +83,42 @@ Deno.serve(async (request) => {
     if (configError) return json({ error: "GUILD_CONFIG_UNAVAILABLE" }, 503);
 
     const { guild_id, operator_role_id } = settings as { guild_id: string; operator_role_id: string };
-    const [membership, profile] = await Promise.all([
-      fetch(`${discordApi}/users/@me/guilds/${guild_id}/member`, {
-        headers: discordHeaders, signal: AbortSignal.timeout(8000),
-      }),
-      fetch(`${discordApi}/users/@me`, {
-        headers: discordHeaders, signal: AbortSignal.timeout(8000),
-      }),
-    ]);
-    if (membership.status === 401 || profile.status === 401) return json({ error: "DISCORD_LOGIN_REQUIRED" }, 401);
-    if (membership.status === 429 || profile.status === 429) return json({ error: "DISCORD_RATE_LIMITED" }, 429);
-    if (!membership.ok || !profile.ok) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
+    const discordIds = new Set(user.identities?.flatMap(identity => {
+      const id = identity.provider_id ?? identity.identity_data?.provider_id ?? identity.identity_data?.sub ?? identity.id;
+      return identity.provider === "discord" && typeof id === "string" && /^\d{17,20}$/.test(id) ? [id] : [];
+    }));
+    if (!discordIds.size) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
 
-    const [member, discordUser] = await Promise.all([membership.json(), profile.json()]);
-    const identityMatches = user.identities?.some((identity) =>
-      identity.provider === "discord" &&
-      (identity.identity_data?.provider_id ?? identity.identity_data?.sub ?? identity.id) === discordUser.id
-    );
-    if (!identityMatches || !member.roles?.includes(operator_role_id)) {
-      return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
+    let membership = await fetch(`${discordApi}/users/@me/guilds/${guild_id}/member`, {
+      headers: discordHeaders, signal: AbortSignal.timeout(8000),
+    });
+    if (membership.status === 429 && discordIds.size === 1) {
+      const botToken = Deno.env.get("ROH_DISCORD_BOT_TOKEN");
+      if (botToken) {
+        const [discordId] = discordIds;
+        const botMembership = await fetch(`${discordApi}/guilds/${guild_id}/members/${discordId}`, {
+          headers: { Authorization: `Bot ${botToken}` }, signal: AbortSignal.timeout(8000),
+        });
+        if (botMembership.ok || botMembership.status === 404) membership = botMembership;
+      }
     }
+    if (membership.status === 401) return json({ error: "DISCORD_LOGIN_REQUIRED" }, 401);
+    if (membership.status === 429) return json({ error: "DISCORD_RATE_LIMITED" }, 429);
+    if (!membership.ok) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
+
+    const member = await membership.json();
+    if (!member.roles?.includes(operator_role_id)) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
+    let discordId = member.user?.id;
+    if (!discordId) {
+      const profile = await fetch(`${discordApi}/users/@me`, {
+        headers: discordHeaders, signal: AbortSignal.timeout(8000),
+      });
+      if (profile.status === 401) return json({ error: "DISCORD_LOGIN_REQUIRED" }, 401);
+      if (profile.status === 429) return json({ error: "DISCORD_RATE_LIMITED" }, 429);
+      if (!profile.ok) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
+      discordId = (await profile.json()).id;
+    }
+    if (!discordIds.has(discordId)) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
 
     if (action === "list_submitted_tiers") {
       const { data: submissions, error } = await supabase.rpc("roh_list_submitted_tiers", { p_season_id: data.season_id });
