@@ -16,9 +16,9 @@
   const killerKey = name => normalize(portraits.get(normalize(name))?.name || name);
   const wheelDurations = { order: 6000, tier: 6000, killer: 7000 };
   const wheelColors = {
-    order: ['#12394b', '#245a62', '#193b54', '#285058'],
-    tier: ['#193b75', '#275e88', '#292d67', '#38638b'],
-    killer: ['#50265e', '#192b52', '#384464', '#64365e', '#233862'],
+    order: ['#163b53', '#277e73', '#6e4d86'],
+    tier: ['#18376a', '#3978ab', '#704c88'],
+    killer: ['#352351', '#79457d', '#346783'],
   };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let phase, remaining, order, cursor, used, busy = false;
@@ -59,8 +59,16 @@
     if (values.length > 12) disc.dataset.dense = '';
     const colors = wheelColors[phase];
     const step = 360 / values.length;
-    disc.style.background = values.length ? 'conic-gradient(' + values.map((_, i) =>
-      colors[i % colors.length] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg').join(',') + ')' : '#1a2437';
+    const segments = values.map((_, i) => {
+      const finalOddSegment = values.length % 2 === 1 && i === values.length - 1;
+      const color = colors[finalOddSegment ? 2 : i % 2];
+      const start = i * step;
+      const end = (i + 1) * step;
+      const edge = end - Math.min(.8, step / 8);
+      return color + ' ' + start + 'deg ' + edge + 'deg, #e2effaa6 ' + edge + 'deg ' + end + 'deg';
+    });
+    disc.style.background = values.length > 1 ? 'conic-gradient(' + segments.join(',') + ')' :
+      values.length === 1 ? colors[0] : '#1a2437';
     for (const [index, value] of values.entries()) {
       const degrees = (index + .5) * step;
       const angle = degrees * Math.PI / 180;
