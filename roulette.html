@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=7">
+<link rel="stylesheet" href="assets/roh-draw.css?v=8">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
 <main hidden id="roh-draw" aria-labelledby="draw-title">
-<header class="draw-top"><strong>ROH</strong><span id="draw-season"></span><button type="button" id="draw-reset">最初からやり直す</button></header>
+<header class="draw-top">
+<div class="draw-season-label"><strong>ROH</strong><span id="draw-season"></span></div>
 <h2 id="draw-title">参加順抽選</h2>
+<button type="button" id="draw-reset">最初からやり直す</button>
+</header>
 <div class="draw-layout">
 <section class="draw-stage">
 <p id="draw-person"></p>

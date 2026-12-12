@@ -59,7 +59,7 @@
     }
     const seasonId = season.value;
     if (!seasonId) return;
-    popup = window.open('roulette.html?v=10', '_blank', 'popup,width=1280,height=800');
+    popup = window.open('roulette.html?v=11', '_blank', 'popup,width=1280,height=800');
     if (!popup) {
       output.textContent = 'ポップアップを許可してから、もう一度開いてください。';
       return;
