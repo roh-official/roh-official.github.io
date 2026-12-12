@@ -47,3 +47,10 @@
 #draw-legacy-killers img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
 #draw-legacy-killers label select{grid-column:2;width:100%;padding:.25rem}
 @media(max-width:660px){#draw-legacy-killers{grid-template-columns:1fr}.draw-legacy-layout{grid-template-columns:minmax(0,45%) minmax(0,1fr)}}
+.draw-live{margin:0;background:#101a2c;color:#f4f7fb;font-family:system-ui,sans-serif}
+.draw-live #roh-draw{box-sizing:border-box;width:100%;min-height:100dvh;max-height:none;border:0;border-radius:0}
+.draw-live #draw-loading{margin:2rem}
+.draw-live .draw-top{align-items:center;justify-content:flex-start;gap:1.2rem}
+.draw-live button{padding:.6rem 1.2rem;border:1px solid #fff9;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
+.draw-live button:disabled{opacity:.65;cursor:default}
+#draw-publication-status{color:var(--accent);overflow-wrap:anywhere}

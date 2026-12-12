@@ -6,7 +6,7 @@
 #roster-to-public-options{max-height:40vh;overflow:auto;margin:10px 0}
 #roster-to-public-options label{display:flex;align-items:center;gap:8px;padding:6px 0}
 #roster-to-public-options input{width:auto;margin:0}
-</style><link rel="stylesheet" href="assets/roh-draw.css?v=3"></head><body><header><div><strong>ROH</strong><small>ADMIN TOOL</small></div><a href="index.html">公式サイトを見る</a></header><main><h1>管理者パネル</h1><p class="sub">公式サイトの公開情報を一括管理</p><div class="note"><b>公開データの編集ツール</b><p>Discordでログインし、編集後に「更新する」を押すと公開サイトに反映されます。JSON書き出しはバックアップ用として残しています。ROH Discordサーバーで運営ロールを持つアカウントが公開データを更新できます。個人情報や秘密情報は入力しないでください。</p></div><nav class="toolbar jump" aria-label="管理項目"><a class="btn secondary" href="#links-panel">公式リンク</a><a class="btn secondary" href="#season-panel">シーズン</a><a class="btn secondary" href="#roster-panel">月別参加者・Discordロール</a><a class="btn secondary" href="#x-post-panel">X募集告知</a><a class="btn secondary" href="#news-panel">お知らせ</a><a class="btn secondary" href="#events-panel">イベント</a><a class="btn secondary" href="#staff-panel">運営紹介</a><a class="btn secondary" href="#members-panel">参加者名鑑</a><a class="btn secondary" href="#coaches-panel">コーチ</a><a class="btn secondary" href="#archive-panel">アーカイブ</a></nav><section class="panel" id="roster-panel">
+</style><link rel="stylesheet" href="assets/roh-draw.css?v=4"></head><body><header><div><strong>ROH</strong><small>ADMIN TOOL</small></div><a href="index.html">公式サイトを見る</a></header><main><h1>管理者パネル</h1><p class="sub">公式サイトの公開情報を一括管理</p><div class="note"><b>公開データの編集ツール</b><p>Discordでログインし、編集後に「更新する」を押すと公開サイトに反映されます。JSON書き出しはバックアップ用として残しています。ROH Discordサーバーで運営ロールを持つアカウントが公開データを更新できます。個人情報や秘密情報は入力しないでください。</p></div><nav class="toolbar jump" aria-label="管理項目"><a class="btn secondary" href="#links-panel">公式リンク</a><a class="btn secondary" href="#season-panel">シーズン</a><a class="btn secondary" href="#roster-panel">月別参加者・Discordロール</a><a class="btn secondary" href="#x-post-panel">X募集告知</a><a class="btn secondary" href="#news-panel">お知らせ</a><a class="btn secondary" href="#events-panel">イベント</a><a class="btn secondary" href="#staff-panel">運営紹介</a><a class="btn secondary" href="#members-panel">参加者名鑑</a><a class="btn secondary" href="#coaches-panel">コーチ</a><a class="btn secondary" href="#archive-panel">アーカイブ</a></nav><section class="panel" id="roster-panel">
 <div class="heading"><h2>月別参加者・Discordロール管理</h2></div>
 <div class="toolbar"><button type="button" id="discord-login">Discordでログイン</button><button type="button" id="discord-logout" class="secondary" hidden>ログアウト</button></div>
 <p id="roster-status" role="status">運営ロールを持つアカウントでログインしてください。</p>
@@ -22,7 +22,7 @@
 </div><button type="submit">シーズン設定を保存</button>
 </form>
 <form id="roster-member-form" hidden>
-<button type="button" id="roster-list-tiers" class="secondary">ティア表の提出状況</button> <button type="button" id="open-roh-draw" class="secondary">ルーレットを開く</button> <button type="button" id="draw-legacy-open" class="secondary">提出済み画像で準備</button><div id="tier-submission-list" aria-live="polite"></div>
+<button type="button" id="roster-list-tiers" class="secondary">ティア表の提出状況</button> <button type="button" id="open-roh-draw" class="secondary">配信用ルーレットを開く</button> <button type="button" id="draw-legacy-open" class="secondary">提出済み画像で準備</button><div id="tier-submission-list" aria-live="polite"></div>
 <div class="toolbar"><button type="button" id="roster-import-role" class="secondary">Discordロールから一括取り込み</button></div>
 <div class="fields">
 <label>登録済み参加者<select id="roster-members" size="4"></select></label>
@@ -54,21 +54,6 @@
 </div>
 <div class="toolbar"><button type="submit" id="draw-legacy-save">この参加者のティア表を保存</button><button type="button" class="secondary" id="draw-legacy-close">閉じる</button></div>
 </form>
-</dialog><dialog id="roh-draw" aria-labelledby="draw-title">
-<header class="draw-top"><strong>ROH</strong><span id="draw-season"></span><button type="button" id="draw-close" class="secondary">閉じる</button></header>
-<h2 id="draw-title">参加順抽選</h2>
-<div class="draw-layout">
-<section class="draw-stage">
-<p id="draw-person"></p>
-<div id="draw-motion" aria-hidden="true"></div>
-<p id="draw-status" role="status"></p>
-<button type="button" id="draw-spin">回す</button>
-</section>
-<aside class="draw-board">
-<h3 id="draw-board-title">決定した順番</h3>
-<div id="draw-board"></div>
-</aside>
-</div>
 </dialog></main><script src="assets/roh-store.js"></script><script src="assets/roh-admin.js?v=3"></script><script>
 const $=id=>document.getElementById(id);let baseData=null, basePayloads=null, baseRevisions=null, publishing=false;const githubEndpoint='https://api.github.com/repos/roh-official/roh-official.github.io/contents/roh-data.json?ref=main';
 const emptySeason=()=>({title:'',status:'準備中',start:'',end:'',recruitStart:'',recruitEnd:'',note:'',participants:[]});let data={discord:'',x:'',news:[],events:[],season:emptySeason()},ready=false,dirty=false;
@@ -76,7 +61,7 @@ const fields=[['category','分類','text'],['title','タイトル（必須）','
 function streamPlatform(v){try{const {hostname:h,protocol}=new URL(v);if(protocol!=='https:')return '';if(h==='twitch.tv'||h.endsWith('.twitch.tv'))return 'twitch';if(h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be')return 'youtube'}catch{}return ''}
 function migratedLinks(row){const r={...row};for(const k of ['stream','link']){const platform=streamPlatform(r[k]);if(platform&&(!r[platform]||r[platform]===r[k])){r[platform]=r[k];r[k]=''}}return r}
 const streamFields=[['twitch','Twitch 配信先（HTTPS）','url'],['youtube','YouTube 配信先（HTTPS）','url'],['stream','その他の配信先（任意・HTTPS）','url']];
-const participantFields=[['name','参加者名（必須）','text'],['tier','抽選ティア','text'],['killer','使用キラー','text'],['grade','現在のグレード','text'],['status','進行状況','text'],...streamFields];
+const participantFields=[['name','参加者名（必須）','text'],['drawOrder','抽選順','text'],['tier','抽選ティア','text'],['killer','使用キラー','text'],['grade','現在のグレード','text'],['status','進行状況','text'],...streamFields];
 const profileFields={staff:[['name','表示名（必須）','text'],['role','担当・役割','text'],['image','アイコン画像（assets/ またはHTTPS）','text'],...streamFields,['link','SNS（Xなど・HTTPS）','url'],['description','自己紹介','textarea']],members:[['name','表示名（必須）','text'],['image','アイコン画像（assets/ またはHTTPS）','text'],...streamFields,['link','SNS（Xなど・HTTPS）','url'],['description','自己紹介','textarea']],coaches:[['name','表示名（必須）','text'],['type','種類（専門コーチ・全般コーチ・両方）','text'],['killers','得意キラー','text'],['fee','外部向け料金・相談方法','text'],['image','アイコン画像（assets/ またはHTTPS）','text'],...streamFields,['link','依頼・SNSリンク（HTTPS）','url'],['description','指導内容・自己紹介','textarea']]};
 const formKeys=['joinForm','coachForm','requestForm','contactForm'];const kinds=['news','events','participants','staff','members','coaches'];
 const seasonFields={'season-title':'title','season-status':'status','season-start':'start','season-end':'end','recruit-start':'recruitStart','recruit-end':'recruitEnd','season-note':'note'};
@@ -222,4 +207,4 @@ $('roster-to-public-form').onsubmit=event=>{
 
 $('reload').onclick=load;$('import').onclick=()=>{if(!publishing)$('file').click()};$('file').onchange=async e=>{const f=e.target.files[0];if(!f||publishing)return;if(dirty&&!confirm('変更を破棄してJSONを読み込みますか？')){e.target.value='';return}try{show(JSON.parse(await f.text()));baseData=null;basePayloads=null;baseRevisions=null;status('バックアップを読み込みました。手動で内容を確認してからJSONで復元してください。')}catch(err){status(err.message)}e.target.value=''};
 $('export').onclick=()=>{try{const v=normalize(data);const blob=new Blob([JSON.stringify(v,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='roh-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('バックアップを書き出しました。')}catch(e){status(e.message)}};window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});load();
-</script><script src="assets/roh-killers.js"></script><script src="assets/roh-draw-legacy.js"></script><script src="assets/roh-draw.js?v=3"></script></body></html>
+</script><script src="assets/roh-killers.js"></script><script src="assets/roh-draw-legacy.js?v=2"></script><script src="assets/roh-draw-launch.js"></script></body></html>

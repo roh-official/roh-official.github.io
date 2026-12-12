@@ -67,7 +67,7 @@ window.rohDrawLegacy = (() => {
       const { submissions } = await rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
       if (season.value !== seasonId) return;
       const pending = submissions.filter(person => !person.submitted);
-      if (!pending.length) throw Error('全員分がサイトで提出済みです。「ルーレットを開く」を使ってください。');
+      if (!pending.length) throw Error('全員分がサイトで提出済みです。「配信用ルーレットを開く」を使ってください。');
       if (new Set(submissions.map(person => person.name)).size !== submissions.length) {
         throw Error('運営名簿に同じ表示名があるため、名前を区別してください。');
       }

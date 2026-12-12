@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROH 配信用ルーレット</title>
+<link rel="stylesheet" href="assets/roh-draw.css?v=4">
+</head>
+<body class="draw-live">
+<p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
+<main hidden id="roh-draw" aria-labelledby="draw-title">
+<header class="draw-top"><strong>ROH</strong><span id="draw-season"></span></header>
+<h2 id="draw-title">参加順抽選</h2>
+<div class="draw-layout">
+<section class="draw-stage">
+<p id="draw-person"></p>
+<div id="draw-motion" aria-hidden="true"></div>
+<p id="draw-status" role="status"></p>
+<button type="button" id="draw-spin">回す</button>
+<button type="button" id="draw-publish" hidden>結果を公開</button>
+<p id="draw-publication-status" role="status"></p>
+</section>
+<aside class="draw-board">
+<h3 id="draw-board-title">決定した順番</h3>
+<div id="draw-board"></div>
+</aside>
+</div>
+</main>
+<script src="assets/roh-killers.js"></script>
+<script src="assets/roh-draw.js?v=4"></script>
+</body>
+</html>

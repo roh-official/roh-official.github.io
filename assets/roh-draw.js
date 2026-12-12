@@ -4,7 +4,8 @@
   const motion = get('draw-motion');
   const board = get('draw-board');
   const spinButton = get('draw-spin');
-  const openButton = get('open-roh-draw');
+  const publishButton = get('draw-publish');
+  let publish, started = false;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
   const drawTiers = tierOrder.slice(1);
   const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
@@ -154,6 +155,7 @@
       phase === 'order' ? '残り ' + remaining.length + '人' : '';
     renderBoard(person, eligible);
     spinButton.hidden = phase === 'done';
+    publishButton.hidden = phase !== 'done';
     spinButton.textContent = values.length ? '回す' : '候補なしで次へ';
     const fallback = phase === 'killer' && eligible.size && !eligible.has(person.tier);
     get('draw-status').textContent = phase === 'done' ? '全員の抽選が終わりました。' :
@@ -212,58 +214,48 @@
   };
   const spin = spinButton.onclick;
 
-  function closeDraw() {
-    if (busy || order.length) {
-      if (!confirm('抽選を閉じると、この画面の結果が消えます。閉じますか？')) return;
-      if (spinButton.disabled) return;
-    }
-    dialog.close();
-    for (const record of [...remaining, ...order]) {
-      if (record.imageUrl) URL.revokeObjectURL(record.imageUrl);
-    }
-  }
-  get('draw-close').onclick = closeDraw;
-  dialog.oncancel = event => { event.preventDefault(); closeDraw(); };
   window.addEventListener('beforeunload', event => {
-    if (dialog.open && (busy || order.length)) { event.preventDefault(); event.returnValue = ''; }
+    if (!started || (!busy && !order.length) || publishButton.dataset.published) return;
+    event.preventDefault();
+    event.returnValue = '';
   });
 
-  openButton.onclick = async () => {
-    const select = get('roster-season');
-    const seasonId = select.value;
-    if (!seasonId) return;
-    const title = select.selectedOptions[0].textContent;
-    const output = get('tier-submission-list');
-    openButton.disabled = true;
-    output.textContent = '提出済みのティア表を読み込んでいます…';
+  publishButton.onclick = async () => {
+    if (phase !== 'done' || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
+    const status = get('draw-publication-status');
+    publishButton.disabled = true;
+    status.textContent = '公開しています…';
     try {
-      const { submissions: siteSubmissions } = await rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
-      const submissions = await rohDrawLegacy.merge(seasonId, siteSubmissions);
-      if (select.value !== seasonId) return;
-      if (!submissions.length) throw Error('このシーズンには有効な参加者がいません。');
-      const missing = submissions.filter(person => !person.submitted);
-      if (missing.length) throw Error('ティア表の提出待ち：' + missing.map(person => person.name).join('、'));
-      const withoutDrawTier = submissions.filter(person => !drawTiers.some(t => person.tiers?.[t]?.length));
-      if (withoutDrawTier.length) throw Error('A〜Dに抽選候補がいません：' + withoutDrawTier.map(person => person.name).join('、'));
-      if (new Set(submissions.map(p => normalize(p.name))).size !== submissions.length) {
-        throw Error('同じ表示名の参加者がいます。運営名簿で名前を区別してください。');
-      }
-      remaining = submissions.map(({ image, ...person }) =>
-        ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
-      order = [];
-      used = new Set();
-      phase = 'order';
-      cursor = 0;
-      busy = false;
-      spinButton.onclick = spin;
-      output.textContent = '';
-      get('draw-season').textContent = title;
-      render();
-      dialog.showModal();
+      await publish(order.map(({ name, tier, killer }, i) =>
+        ({ name, tier, killer, drawOrder: String(i + 1) })));
+      publishButton.dataset.published = 'true';
+      status.textContent = '参加者情報に抽選結果を公開しました。';
     } catch (error) {
-      if (select.value === seasonId) output.textContent = error.message;
-    } finally {
-      openButton.disabled = false;
+      status.textContent = error.message;
+      publishButton.disabled = false;
     }
   };
+
+  window.rohStartDraw = (title, submissions, publishResults) => {
+    if (started) return;
+    publish = publishResults;
+    remaining = submissions.map(({ image, ...person }) =>
+      ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
+    order = [];
+    used = new Set();
+    phase = 'order';
+    cursor = 0;
+    get('draw-season').textContent = title;
+    get('draw-loading').hidden = true;
+    render();
+    dialog.hidden = false;
+    started = true;
+  };
+  const instruction = 'ROH管理画面から「配信用ルーレットを開く」を押してください。';
+  try {
+    if (window.opener?.rohDrawWindowReady) window.opener.rohDrawWindowReady(window);
+    else get('draw-loading').textContent = instruction;
+  } catch {
+    get('draw-loading').textContent = instruction;
+  }
 })();
