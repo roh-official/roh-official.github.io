@@ -4,17 +4,69 @@
 body{margin:0;min-height:100vh;background:linear-gradient(#101c2ebd,#101c2e),url(forest-hero.png) center top/cover fixed}
 header{display:flex;align-items:center;justify-content:space-between;padding:1rem max(1.2rem,calc((100% - 850px)/2));background:#0c1627;border-bottom:1px solid #506583}
 header a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.14em}
-main{width:min(850px,calc(100% - 2rem));margin:2rem auto;padding:clamp(1rem,4vw,2rem);background:#101e30;border:1px solid #506583;border-radius:14px}
+main{width:min(1080px,calc(100% - 2rem));margin:2rem auto;padding:clamp(1rem,4vw,2rem);background:#101e30;border:1px solid #506583;border-radius:14px}
 h1{margin-top:0}button,select,textarea{font:inherit}
 button,select{border:1px solid #6f93b8;border-radius:8px;padding:.65rem .85rem;background:#203754;color:#fff}
 button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
 button[value=submit]{background:#bce2ff;color:#102133;font-weight:700}
 select{margin-left:.5rem;max-width:100%}
-.tiers{display:grid;gap:.65rem;margin:1.25rem 0}
+.tier-board {
+  margin: 1.25rem 0;
+  padding: clamp(.55rem, 2.5vw, 1.35rem);
+  border: 1px solid #8190ad;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 73% 105%, #c9642277, transparent 27%),
+    linear-gradient(#08132155, #09132230),
+    url(forest-hero.png) center / cover, #101b2c;
+  box-shadow: inset 0 0 0 3px #101a2b, 0 12px 28px #04091255;
+}
+#tier-board-title {
+  margin: .15rem auto 1rem;
+  padding: .5rem .85rem;
+  width: fit-content;
+  color: #f6f3f5;
+  font-family: Georgia, "Yu Mincho", serif;
+  font-size: clamp(1rem, 3vw, 1.55rem);
+  text-align: center;
+  border-block: 1px solid #8f8baa;
+  background: linear-gradient(115deg, #18253b, #302340, #18253b);
+}
+.tiers {
+  display: grid;
+  gap: 1px;
+  border: 1px solid #738199;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #66738d;
+}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem}
-main{width:min(1080px,calc(100% - 2rem))}
-.tier-row{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.65rem;padding:.55rem;border:1px solid #506583;border-radius:8px}
-.tier-badge{display:grid;place-items:center;align-self:stretch;margin:0;border-radius:5px;background:#bce2ff;color:#102133}
+.tier-row {
+  --tier-color: #374450;
+  display: grid;
+  grid-template-columns: clamp(2.4rem, 7vw, 4.35rem) minmax(0, 1fr);
+  gap: .45rem;
+  padding: .32rem;
+  min-height: 3.4rem;
+  background: linear-gradient(110deg, #172439, #101a2a);
+}
+.tier-row:nth-child(1) { --tier-color: #702f42; }
+.tier-row:nth-child(2) { --tier-color: #765117; }
+.tier-row:nth-child(3) { --tier-color: #274e71; }
+.tier-row:nth-child(4) { --tier-color: #65513b; }
+.tier-badge {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-height: 100%;
+  background: linear-gradient(135deg, var(--tier-color), #142135);
+  color: #f7f2eb;
+  text-shadow: 0 1px 3px #0009;
+  font: 700 clamp(1.45rem, 4vw, 2.15rem) Georgia, serif;
+  border: 1px solid #bec5d133;
+  border-radius: 4px;
+}
+.tier-row .killer-cards { align-content: center; }
 .killer-cards{display:flex;flex-wrap:wrap;gap:.45rem;align-content:start;min-height:2.5rem}
 .killer-card{display:grid;align-content:end;width:clamp(4.3rem,12vw,6.4rem);min-height:4rem;overflow:hidden;padding:0;background:#1a2f49;text-align:center}
 .killer-card:hover,.killer-card:focus-visible{background:#2a476c;border-color:#bce2ff}
