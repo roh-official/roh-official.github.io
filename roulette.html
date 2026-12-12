@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=14">
+<link rel="stylesheet" href="assets/roh-draw.css?v=15">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -41,6 +41,16 @@
 </fieldset>
 <button type="submit">比率を確定して参加順抽選へ</button>
 </form>
+<fieldset id="draw-tier-navigation" hidden>
+<legend>ティア抽選の参加者</legend>
+<div class="draw-tier-navigation">
+<button type="button" id="draw-tier-prev">前の人</button>
+<select id="draw-tier-person" aria-label="参加者を指定"></select>
+<button type="button" id="draw-tier-next">次の人</button>
+</div>
+<button type="button" id="draw-to-killers">キラー抽選へ</button>
+</fieldset>
+<button type="button" id="draw-back-to-tiers" hidden>ティア抽選へ戻る</button>
 <section id="draw-tier-odds" aria-labelledby="draw-tier-odds-title" hidden>
 <h3 id="draw-tier-odds-title">今回のティア抽選</h3>
 <p id="draw-tier-eligible"></p>
@@ -58,6 +68,6 @@
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=16"></script>
+<script src="assets/roh-draw.js?v=17"></script>
 </body>
 </html>

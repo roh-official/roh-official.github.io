@@ -276,6 +276,35 @@
     return { person, values: [] };
   }
 
+  const tierNavigation = get('draw-tier-navigation');
+  const tierPerson = get('draw-tier-person');
+  const tierPrevious = get('draw-tier-prev');
+  const tierNext = get('draw-tier-next');
+  const toKillers = get('draw-to-killers');
+  const backToTiers = get('draw-back-to-tiers');
+  const allTiersDrawn = () => order.every(entry => entry.tier);
+
+  function selectTierPerson(index) {
+    if (phase !== 'tier' || busy || !order[index]) return;
+    cursor = index;
+    render();
+  }
+
+  tierPrevious.onclick = () => selectTierPerson(cursor - 1);
+  tierNext.onclick = () => selectTierPerson(cursor + 1);
+  tierPerson.onchange = () => selectTierPerson(Number(tierPerson.value));
+  toKillers.onclick = () => {
+    if (phase !== 'tier' || busy || !allTiersDrawn()) return;
+    phase = 'killer';
+    cursor = 0;
+    render();
+  };
+  backToTiers.onclick = () => {
+    if (phase !== 'killer' || cursor !== 0 || busy) return;
+    phase = 'tier';
+    render();
+  };
+
   function render() {
     const { person, values, eligible } = drawState();
     const segments = wheelSegments(values);
@@ -287,7 +316,16 @@
     resetButton.hidden = isSetup;
     const tierOdds = get('draw-tier-odds');
     tierOdds.hidden = phase !== 'tier';
+    tierNavigation.hidden = phase !== 'tier';
+    tierNavigation.disabled = busy;
+    backToTiers.hidden = phase !== 'killer' || cursor !== 0 || busy;
     if (phase === 'tier') {
+      tierPerson.replaceChildren(...order.map((entry, i) =>
+        new Option((i + 1) + '. ' + entry.name + ' ／ ' + (entry.tier || '抽選待ち'), i)));
+      tierPerson.value = String(cursor);
+      tierPrevious.disabled = cursor === 0;
+      tierNext.disabled = cursor === order.length - 1;
+      toKillers.disabled = !allTiersDrawn();
       const empty = drawTiers.filter(tier => !values.includes(tier));
       const equal = segments.every(segment => segment.chance === segments[0].chance);
       const odds = equal ? values.join('・') + '（' + (values.length === 1 ? '100%' : '各 ' + values.length + '分の1') + '）' :
@@ -305,9 +343,11 @@
     renderBoard(person, eligible);
     spinButton.hidden = phase === 'done';
     publishButton.hidden = phase !== 'done';
-    spinButton.textContent = values.length ? '回す' : '候補なしで次へ';
+    spinButton.textContent = phase === 'tier' && person.tier ? 'ティアを引き直す' :
+      values.length ? '回す' : '候補なしで次へ';
     const fallback = phase === 'killer' && eligible.size && !eligible.has(person.tier);
     get('draw-status').textContent = phase === 'done' ? '全員の抽選が終わりました。' :
+      phase === 'tier' && person.tier ? '確定済みティア　' + person.tier :
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
     motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
@@ -320,8 +360,10 @@
       order.push(remaining.splice(index, 1)[0]);
       if (!remaining.length) { phase = 'tier'; cursor = 0; }
     } else if (phase === 'tier') {
-      order[cursor++].tier = name;
-      if (cursor === order.length) { phase = 'killer'; cursor = 0; }
+      order[cursor].tier = name;
+      const next = order.findIndex((entry, i) => i > cursor && !entry.tier);
+      const firstPending = order.findIndex(entry => !entry.tier);
+      if (firstPending !== -1) cursor = next === -1 ? firstPending : next;
     } else {
       order[cursor++].killer = name;
       if (name) used.add(killerKey(name));
@@ -331,12 +373,15 @@
 
   spinButton.onclick = async () => {
     if (busy || phase === 'setup' || phase === 'done') return;
-    const { values } = drawState();
+    const { values, person } = drawState();
+    if (phase === 'tier' && person.tier && !confirm(person.name + 'のティアを引き直しますか？')) return;
     const segments = wheelSegments(values);
     const ticket = values.length ? randomIndex(segments.at(-1).upper) : 0;
     const index = segments.findIndex(segment => ticket < segment.upper);
     const name = values[index] || '';
     busy = true;
+    tierNavigation.disabled = true;
+    backToTiers.hidden = true;
     spinButton.disabled = true;
     resetButton.disabled = true;
     if (name) {

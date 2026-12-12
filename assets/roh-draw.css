@@ -80,3 +80,8 @@
 .draw-tier-row[data-drawn]{background:#283455}
 [data-phase=setup] .draw-layout{grid-template-columns:minmax(0,560px);justify-content:center}
 #draw-tier-settings button{margin-top:1rem}
+#draw-tier-navigation{min-width:0;margin:0 0 .75rem;padding:.55rem;border:1px solid #40516b;border-radius:6px}
+.draw-tier-navigation{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+#draw-tier-person{flex:1;min-width:9rem;max-width:100%;padding:.4rem}
+#draw-to-killers,#draw-back-to-tiers{margin:.45rem 0}
+#draw-to-killers:not(:disabled){background:var(--accent);color:#101a2c}
