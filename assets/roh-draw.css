@@ -98,3 +98,5 @@
 #draw-killer-manual-note:empty{display:none}
 #draw-killer-manual-fields .draw-tier-editor{flex-basis:100%;margin-top:.35rem}
 .draw-tier-editor .draw-tier-navigation{margin-top:.45rem}
+#draw-draft-status{margin:.15rem 0 .65rem;color:#f5d59e;font-size:.9rem}
+#draw-download{margin:.4rem}

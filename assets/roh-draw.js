@@ -6,6 +6,9 @@
   const spinButton = get('draw-spin');
   const publishButton = get('draw-publish');
   const resetButton = get('draw-reset');
+  const downloadButton = get('draw-download');
+  const draftStatus = get('draw-draft-status');
+  let draftKey, lastSavedDraft = null, draftConflict = false;
   const soundButton = get('draw-sound');
   const volumeInput = get('draw-volume');
   const volumeValue = get('draw-volume-value');
@@ -451,6 +454,91 @@
     render();
   };
 
+  function showDraftStatus(message) {
+    draftStatus.textContent = message;
+    draftStatus.hidden = !message;
+  }
+
+  function saveDraft() {
+    if (!started || !draftKey || busy || publishButton.dataset.published || draftConflict) return;
+    const entries = [...order, ...remaining].map(({ imageUrl, ...entry }) => entry);
+    const draft = JSON.stringify({ version: 1, entries, orderSize: order.length, phase, tierCursor, killerCursor, tierWeights });
+    try {
+      if (localStorage.getItem(draftKey) !== lastSavedDraft) {
+        draftConflict = true;
+        showDraftStatus('別の画面で保存内容が変わりました。この画面では結果メモを保存できます。');
+        return;
+      }
+      if (phase === 'setup') {
+        localStorage.removeItem(draftKey);
+        lastSavedDraft = null;
+      } else if (draft !== lastSavedDraft) {
+        localStorage.setItem(draftKey, draft);
+        lastSavedDraft = draft;
+      }
+    } catch {
+      showDraftStatus('このブラウザに途中経過を保存できません。結果メモを保存してください。');
+    }
+  }
+
+  function restoreDraft() {
+    if (!draftKey) return;
+    try {
+      lastSavedDraft = localStorage.getItem(draftKey);
+      if (!lastSavedDraft) return;
+      const draft = JSON.parse(lastSavedDraft);
+      const current = new Map(roster.map(entry => [entry.name, entry]));
+      const names = draft.entries.map(entry => entry.name);
+      if (draft.version !== 1 || names.length !== current.size || new Set(names).size !== names.length ||
+          !names.every(name => current.has(name))) {
+        draftConflict = true;
+        resetButton.hidden = false;
+        showDraftStatus('保存時と参加者名簿が異なるため、自動再開できません。');
+        return;
+      }
+      if (!['order', 'tier', 'killer', 'done'].includes(draft.phase) ||
+          !Number.isInteger(draft.orderSize) || draft.orderSize < 0 || draft.orderSize > names.length ||
+          !Number.isInteger(draft.tierCursor) || draft.tierCursor < 0 || draft.tierCursor >= names.length ||
+          !Number.isInteger(draft.killerCursor) || draft.killerCursor < 0 || draft.killerCursor > draft.orderSize ||
+          !Array.isArray(draft.tierWeights) || draft.tierWeights.length !== 4 ||
+          !draft.tierWeights.every(weight => Number.isInteger(weight) && weight >= 1 && weight <= 100) ||
+          !draft.entries.every(entry => tierOrder.every(tier => Array.isArray(entry.tiers?.[tier])))) {
+        throw Error('Invalid draft');
+      }
+      const restored = draft.entries.map(entry => ({
+        ...entry,
+        imageUrl: JSON.stringify(entry.tiers) === JSON.stringify(current.get(entry.name).tiers) ? current.get(entry.name).imageUrl : null,
+      }));
+      order = restored.slice(0, draft.orderSize);
+      remaining = restored.slice(draft.orderSize);
+      roster = restored.map(({ tier, killer, killerManual, killerNeedsReview, ...entry }) => entry);
+      phase = draft.phase;
+      tierWeights = draft.tierWeights;
+      tierCursor = draft.tierCursor;
+      killerCursor = draft.killerCursor;
+      used = new Set(order.slice(0, killerCursor).filter(entry => entry.killer).map(entry => killerKey(entry.killer)));
+      render();
+      showDraftStatus('このブラウザに保存した抽選の続きから再開しました。');
+    } catch {
+      draftConflict = true;
+      resetDraw();
+      showDraftStatus('保存済みの途中経過を読み込めませんでした。');
+    }
+  }
+
+  downloadButton.onclick = () => {
+    const heading = 'ROH ' + get('draw-season').textContent + ' 抽選結果';
+    const rows = order.map(({ name, tier, killer }, i) => [i + 1, name, tier || '抽選待ち',
+      i < killerCursor ? killer || '候補なし' : '抽選待ち'].join(' ／ '));
+    const blob = new Blob([[heading, ...rows].join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = heading + '.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   function render() {
     const isSetup = phase === 'setup';
     const ready = isScreenReady(phase);
@@ -476,7 +564,7 @@
     motion.closest('.draw-stage').hidden = isSetup;
     get('draw-board-title').hidden = !ready;
     board.hidden = !ready;
-    resetButton.hidden = isSetup;
+    resetButton.hidden = isSetup && !draftConflict;
     const tierOdds = get('draw-tier-odds');
     tierOdds.hidden = phase !== 'tier' || !ready;
     tierNavigation.hidden = phase !== 'tier' || !ready;
@@ -510,6 +598,7 @@
     else get('draw-confirmed').hidden = true;
     spinButton.hidden = !ready || phase === 'done' || stageComplete || tierReadOnly;
     publishButton.hidden = phase !== 'done' || !ready;
+    downloadButton.hidden = phase !== 'done' || !order.length;
     spinButton.textContent = phase === 'tier' && person?.tier ? 'ティアを引き直す' :
       values.length ? '回す' : '候補なしで次へ';
     const fallback = phase === 'killer' && person && eligible.size && !eligible.has(person.tier);
@@ -523,6 +612,7 @@
     motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     if (isSetup || phase === 'done' || stageComplete) motion.replaceChildren();
     else wheel(segments);
+    saveDraft();
   }
 
   function commitResult(name, index) {
@@ -613,7 +703,10 @@
   });
 
   publishButton.onclick = async () => {
-    if (phase !== 'done' || !isScreenReady('done') || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
+    if (phase !== 'done' || !isScreenReady('done')) return;
+    saveDraft();
+    if (draftConflict) return;
+    if (!confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
     const status = get('draw-publication-status');
     const unresolved = order.filter(entry => entry.killerNeedsReview).map(entry => entry.name);
     if (unresolved.length) {
@@ -627,9 +720,16 @@
       await publish(order.map(({ name, tier, killer }, i) =>
         ({ name, tier, killer, drawOrder: String(i + 1) })));
       publishButton.dataset.published = 'true';
+      try {
+        if (draftKey && localStorage.getItem(draftKey) === lastSavedDraft) localStorage.removeItem(draftKey);
+      } catch {}
+      showDraftStatus('');
       status.textContent = '参加者情報に抽選結果を公開しました。';
     } catch (error) {
-      status.textContent = error.message;
+      const message = error.message || '公開処理に失敗しました。';
+      status.textContent = /shutting down|Failed to fetch|Load failed/i.test(message) || !window.opener || window.opener.closed
+        ? '公開接続が切れました。管理画面から同じシーズンのルーレットを開き直すと、保存した結果から再試行できます。'
+        : message;
       publishButton.disabled = false;
       resetButton.disabled = false;
     }
@@ -653,18 +753,32 @@
   }
 
   resetButton.onclick = () => {
-    if (resetButton.disabled || (!busy && !order.length)) return;
-    if (confirm('この画面の抽選結果を消して、比率設定に戻りますか？')) resetDraw();
+    if (resetButton.disabled || (phase === 'setup' && !draftConflict)) return;
+    if (!confirm('この画面の抽選結果を消して、比率設定に戻りますか？')) return;
+    if (draftConflict) {
+      try {
+        if (localStorage.getItem(draftKey) !== lastSavedDraft) return;
+        localStorage.removeItem(draftKey);
+        lastSavedDraft = null;
+        draftConflict = false;
+      } catch {
+        return;
+      }
+    }
+    showDraftStatus('');
+    resetDraw();
   };
 
-  window.rohStartDraw = (title, submissions, publishResults, loadTierCard) => {
+  window.rohStartDraw = (title, submissions, publishResults, loadTierCard, seasonId) => {
     if (started) return;
     publish = publishResults;
     readLatestTiers = loadTierCard;
     roster = submissions.map(({ image, ...person }) =>
       ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
     resetDraw();
+    draftKey = seasonId && 'roh-draw-progress-v1:' + seasonId;
     get('draw-season').textContent = title;
+    restoreDraft();
     get('draw-loading').hidden = true;
     dialog.hidden = false;
     started = true;

@@ -59,7 +59,7 @@
     }
     const seasonId = season.value;
     if (!seasonId) return;
-    popup = window.open('roulette.html?v=27', '_blank', 'popup,width=1280,height=800');
+    popup = window.open('roulette.html?v=28', '_blank', 'popup,width=1280,height=800');
     if (!popup) {
       output.textContent = 'ポップアップを許可してから、もう一度開いてください。';
       return;
@@ -116,6 +116,6 @@
       const matches = latest.filter(entry => nameKey(entry.name) === nameKey(name) && entry.submitted);
       if (matches.length !== 1) throw Error('この参加者の提出済みティア表を取得できません。');
       return matches[0].tiers;
-    });
+    }, chosen.id);
   };
 })();
