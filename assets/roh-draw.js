@@ -13,8 +13,12 @@
   const portraits = new Map(window.rohKillers.flatMap(killer =>
     [killer.name, ...(killer.aliases || [])].map(name => [normalize(name), killer])));
   const killerKey = name => normalize(portraits.get(normalize(name))?.name || name);
-  const wheelDuration = 7000;
-  const reelDurations = Array.from({ length: 20 }, (_, step) => 72 + step * 24);
+  const wheelDurations = { order: 6000, tier: 6000, killer: 7000 };
+  const wheelColors = {
+    order: ['#12394b', '#245a62', '#193b54', '#285058'],
+    tier: ['#193b75', '#275e88', '#292d67', '#38638b'],
+    killer: ['#50265e', '#192b52', '#384464', '#64365e', '#233862'],
+  };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let phase, remaining, order, cursor, used, busy = false;
 
@@ -44,19 +48,6 @@
     return { names: [], tiers: new Set() };
   }
 
-  function strip(values, index = 0) {
-    const strip = document.createElement('div');
-    strip.className = 'draw-strip';
-    for (const offset of [-1, 0, 1]) {
-      const name = document.createElement('div');
-      name.className = 'draw-card';
-      name.textContent = values.length > 1 || offset === 0 ? values[(index + offset + values.length) % values.length] || '—' : '';
-      strip.append(name);
-    }
-    motion.replaceChildren(strip);
-    return strip;
-  }
-
   function wheel(values) {
     const frame = document.createElement('div');
     frame.className = 'draw-wheel-frame';
@@ -65,7 +56,7 @@
     const disc = document.createElement('div');
     disc.className = 'draw-wheel';
     if (values.length > 12) disc.dataset.dense = '';
-    const colors = ['#50265e', '#192b52', '#384464', '#64365e', '#233862'];
+    const colors = wheelColors[phase];
     const step = 360 / values.length;
     disc.style.background = values.length ? 'conic-gradient(' + values.map((_, i) =>
       colors[i % colors.length] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg').join(',') + ')' : '#1a2437';
@@ -79,7 +70,6 @@
     }
     frame.append(pointer, disc);
     motion.replaceChildren(frame);
-    return disc;
   }
 
   function renderBoard(person, eligible) {
@@ -164,8 +154,7 @@
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
     if (phase === 'done') motion.replaceChildren();
-    else if (phase === 'killer') wheel(values);
-    else strip(values);
+    else wheel(values);
   }
 
   function commitResult(name, index) {
@@ -191,24 +180,16 @@
     spinButton.disabled = true;
     if (name) {
       get('draw-status').textContent = '抽選中…';
+      const duration = wheelDurations[phase];
+      const disc = motion.querySelector('.draw-wheel');
+      const rotation = 'rotate(' + (1440 - (index + .5) * 360 / values.length) + 'deg)';
       if (reducedMotion.matches) {
-        const duration = phase === 'killer' ? wheelDuration : reelDurations.reduce((sum, step) => sum + step, 0);
         await new Promise(resolve => setTimeout(resolve, duration));
+        disc.style.transform = rotation;
+      } else {
+        await disc.animate([{ transform: 'rotate(0deg)' }, { transform: rotation }],
+          { duration, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
       }
-      if (phase === 'killer') {
-        const disc = motion.querySelector('.draw-wheel');
-        const target = 1440 - (index + .5) * 360 / values.length;
-        await disc.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + target + 'deg)' }],
-          { duration: reducedMotion.matches ? 1 : wheelDuration, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
-      } else if (!reducedMotion.matches) {
-        for (const [step, duration] of reelDurations.entries()) {
-          const last = step === reelDurations.length - 1;
-          const lane = strip(values, last ? index : (index + step + 1) % values.length);
-          const offset = phase === 'tier' ? 'translateY(-12px)' : 'translateX(18px)';
-          await lane.animate([{ transform: offset, opacity: .65 }, { transform: 'none', opacity: 1 }],
-            { duration }).finished;
-        }
-      } else strip(values, index);
     }
     get('draw-status').textContent = name ? '結果　' + name : '候補なし';
     spinButton.textContent = '次へ';
