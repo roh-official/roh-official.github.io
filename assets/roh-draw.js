@@ -10,7 +10,7 @@
   const volumeInput = get('draw-volume');
   const volumeValue = get('draw-volume-value');
   const volumeKey = 'roh-draw-volume';
-  let publish, roster, started = false;
+  let publish, readLatestTiers, roster, redrawIndex = null, started = false;
   let audioContext, audioOutput, soundEnabled = true;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
   const drawTiers = tierOrder.slice(1);
@@ -121,7 +121,7 @@
       const candidates = new Map();
       const tiers = new Set();
       for (const [index, tier] of tierOrder.entries()) {
-        if (Math.abs(index - startingIndex) !== distance) continue;
+        if (tier === 'S' || Math.abs(index - startingIndex) !== distance) continue;
         for (const name of person.tiers[tier]) {
           const key = killerKey(name);
           if (used.has(key) && key !== ownKiller) continue;
@@ -285,11 +285,11 @@
   }
 
   function drawState() {
-    const person = phase === 'tier' ? order[tierCursor] : phase === 'killer' ? order[killerCursor] : null;
+    const person = phase === 'tier' ? order[tierCursor] : phase === 'killer' ? order[redrawIndex ?? killerCursor] : null;
     if (phase === 'order') return { values: remaining.map(p => p.name), person };
     if (phase === 'tier') return { values: drawTiers.filter(t => person.tiers[t].length), person };
     if (phase === 'killer' && person) {
-      const { names, tiers } = availableKillers(person);
+      const { names, tiers } = availableKillers(person, redrawIndex !== null && person.killer ? killerKey(person.killer) : '');
       return { person, values: names, eligible: tiers };
     }
     return { person, values: [] };
@@ -314,7 +314,7 @@
   }
 
   function selectScreen(screen) {
-    if (phase === 'setup' || busy || screen === phase) return;
+    if (phase === 'setup' || busy || updatingTiers || screen === phase) return;
     phase = screen;
     render();
   }
@@ -340,21 +340,95 @@
   const manualPerson = get('draw-killer-manual-person');
   const manualChoice = get('draw-killer-manual-choice');
   const manualNote = get('draw-killer-manual-note');
-  const canEditKiller = () => phase === 'killer' && isScreenReady('killer') && !busy && !publishButton.disabled;
+  const manualSubmit = manualForm.querySelector('button[type=submit]');
+  const redrawButton = get('draw-killer-redraw');
+  const tierEditKiller = get('draw-tier-edit-killer');
+  const tierEditTarget = get('draw-tier-edit-target');
+  const tierRefresh = get('draw-tier-edit-refresh');
+  let updatingTiers = false;
+  const canEditKiller = () => phase === 'killer' && isScreenReady('killer') && !busy && !updatingTiers && !publishButton.disabled;
 
   function manualCandidates(entry) {
     return entry ? availableKillers(entry, entry.killer ? killerKey(entry.killer) : '').names : [];
   }
 
   function updateManualChoices() {
-    const entry = order[Number(manualPerson.value)];
+    const index = Number(manualPerson.value);
+    const entry = order[index];
     const choices = manualCandidates(entry);
     manualChoice.replaceChildren(new Option('選択してください', ''), ...choices.map(name => new Option(name, name)));
     manualChoice.disabled = !choices.length;
-    manualForm.querySelector('button').disabled = !choices.length;
+    manualSubmit.disabled = !choices.length || index > killerCursor;
+    redrawButton.disabled = index >= killerCursor || !choices.length;
+    const listed = tierOrder.flatMap(tier => entry.tiers[tier].map(name => [name, tier]));
+    const existing = new Set(listed.map(([name]) => killerKey(name)));
+    tierEditKiller.replaceChildren(...listed.map(([name, tier]) => new Option(name + '（' + tier + '）', name)),
+      ...window.rohKillers.filter(killer => !existing.has(killerKey(killer.name))).map(killer => new Option(killer.name + '（未登録）', killer.name)));
+    tierEditKiller.onchange();
     manualNote.textContent = !choices.length ? '選べる未使用のキラーがいません。' :
+      entry.killerNeedsReview ? '修正したティア表で、キラーを引き直すか差し替えてください。' :
       entry.killer ? '現在のキラー　' + entry.killer : '';
   }
+
+  tierEditKiller.onchange = () => {
+    const entry = order[Number(manualPerson.value)];
+    const key = killerKey(tierEditKiller.value);
+    tierEditTarget.value = tierOrder.find(tier => entry.tiers[tier].some(name => killerKey(name) === key)) || '';
+  };
+
+  function applyTierEdit(entry, tiers) {
+    if (!drawTiers.some(tier => tiers[tier].length)) throw Error('A〜Dのいずれかにキラーを残してください。');
+    entry.tiers = tiers;
+    entry.imageUrl = null;
+    const original = roster.find(person => person.name === entry.name);
+    original.tiers = tiers;
+    original.imageUrl = null;
+    if (entry.killer) entry.killerNeedsReview = !manualCandidates(entry).includes(entry.killer);
+    const index = order.indexOf(entry);
+    render();
+    manualPerson.value = String(index);
+    updateManualChoices();
+    manualNote.textContent = entry.killerNeedsReview ? 'ティア表を更新しました。キラーの引き直し・差し替えが必要です。' : 'このウィンドウのティア表を更新しました。';
+  }
+
+  get('draw-tier-edit-apply').onclick = () => {
+    if (!canEditKiller()) return;
+    const entry = order[Number(manualPerson.value)];
+    const name = tierEditKiller.value;
+    const key = killerKey(name);
+    const tiers = Object.fromEntries(tierOrder.map(tier => [tier, entry.tiers[tier].filter(killer => killerKey(killer) !== key)]));
+    if (tierEditTarget.value) tiers[tierEditTarget.value].push(name);
+    try { applyTierEdit(entry, tiers); } catch (error) { manualNote.textContent = error.message; }
+  };
+
+  tierRefresh.onclick = async () => {
+    if (!canEditKiller() || !readLatestTiers) return;
+    const entry = order[Number(manualPerson.value)];
+    updatingTiers = true;
+    manualFields.disabled = true;
+    resetButton.disabled = true;
+    manualNote.textContent = '提出内容を読み込んでいます…';
+    try {
+      const tiers = await readLatestTiers(entry.name);
+      if (phase === 'killer') applyTierEdit(entry, tiers);
+    } catch (error) {
+      manualNote.textContent = error.message;
+    } finally {
+      updatingTiers = false;
+      manualFields.disabled = !canEditKiller();
+      resetButton.disabled = false;
+    }
+  };
+
+  redrawButton.onclick = () => {
+    if (!canEditKiller()) return;
+    const index = Number(manualPerson.value);
+    const entry = order[index];
+    if (index >= killerCursor || !manualCandidates(entry).length || !confirm(entry.name + 'のキラーだけ引き直しますか？')) return;
+    redrawIndex = index;
+    render();
+    void spin();
+  };
 
   manualPerson.onchange = updateManualChoices;
   manualForm.onsubmit = event => {
@@ -366,6 +440,7 @@
     if (index > killerCursor || !manualCandidates(entry).includes(name) || entry.killer === name) return;
     if (!confirm(entry.name + 'のキラーを「' + name + '」で手動確定しますか？')) return;
     entry.killerManual = true;
+    entry.killerNeedsReview = false;
     if (index === killerCursor) {
       commitResult(name);
     } else {
@@ -384,12 +459,12 @@
     manualForm.hidden = phase !== 'killer' || !ready || publishButton.disabled;
     manualFields.disabled = !canEditKiller();
     if (!manualForm.hidden) {
-      manualPerson.replaceChildren(...order.slice(0, killerCursor + 1).map((entry, i) =>
+      manualPerson.replaceChildren(...order.map((entry, i) =>
         new Option(entry.name + (i === killerCursor ? '（抽選中）' : ''), i)));
-      manualPerson.value = String(Math.min(killerCursor, order.length - 1));
+      manualPerson.value = String(redrawIndex ?? Math.min(killerCursor, order.length - 1));
       updateManualChoices();
     }
-    const stageComplete = phase === 'order' && !remaining.length || phase === 'killer' && allKillersDrawn();
+    const stageComplete = phase === 'order' && !remaining.length || phase === 'killer' && allKillersDrawn() && redrawIndex === null;
     const tierReadOnly = phase === 'tier' && killerCursor > 0;
     screenNavigation.hidden = isSetup;
     for (const button of screenButtons) {
@@ -427,7 +502,7 @@
     }
     dialog.dataset.phase = phase;
     get('draw-title').textContent = phaseTitles[phase];
-    const currentIndex = phase === 'tier' ? tierCursor : killerCursor;
+    const currentIndex = phase === 'tier' ? tierCursor : redrawIndex ?? killerCursor;
     get('draw-person').textContent = person ?
       person.name + '　' + (currentIndex + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
       phase === 'order' ? '残り ' + remaining.length + '人' : '';
@@ -467,7 +542,7 @@
   }
 
   spinButton.onclick = async () => {
-    if (busy || spinButton.hidden || phase === 'setup') return;
+    if (busy || updatingTiers || spinButton.hidden || phase === 'setup') return;
     const { values, person } = drawState();
     if (phase === 'tier' && person.tier && !confirm(person.name + 'のティアを引き直しますか？')) return;
     const segments = wheelSegments(values);
@@ -513,7 +588,17 @@
     spinButton.disabled = false;
     resetButton.disabled = false;
     spinButton.onclick = () => {
-      commitResult(name, index);
+      if (redrawIndex !== null) {
+        const entry = order[redrawIndex];
+        if (entry.killer) used.delete(killerKey(entry.killer));
+        entry.killer = name;
+        entry.killerManual = false;
+        entry.killerNeedsReview = false;
+        if (name) used.add(killerKey(name));
+        redrawIndex = null;
+      } else {
+        commitResult(name, index);
+      }
       busy = false;
       spinButton.onclick = spin;
       render();
@@ -530,6 +615,11 @@
   publishButton.onclick = async () => {
     if (phase !== 'done' || !isScreenReady('done') || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
     const status = get('draw-publication-status');
+    const unresolved = order.filter(entry => entry.killerNeedsReview).map(entry => entry.name);
+    if (unresolved.length) {
+      status.textContent = 'キラーの修正が必要です。 ' + unresolved.join('、');
+      return;
+    }
     publishButton.disabled = true;
     resetButton.disabled = true;
     status.textContent = '公開しています…';
@@ -553,6 +643,7 @@
     [...weightFields.querySelectorAll('input')].forEach((input, i) => { input.value = tierWeights[i]; });
     tierCursor = 0;
     killerCursor = 0;
+    redrawIndex = null;
     busy = false;
     spinButton.disabled = false;
     spinButton.onclick = spin;
@@ -566,9 +657,10 @@
     if (confirm('この画面の抽選結果を消して、比率設定に戻りますか？')) resetDraw();
   };
 
-  window.rohStartDraw = (title, submissions, publishResults) => {
+  window.rohStartDraw = (title, submissions, publishResults, loadTierCard) => {
     if (started) return;
     publish = publishResults;
+    readLatestTiers = loadTierCard;
     roster = submissions.map(({ image, ...person }) =>
       ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
     resetDraw();

@@ -96,3 +96,5 @@
 #draw-killer-manual-fields select{max-width:100%;padding:.35rem}
 #draw-killer-manual-note{margin:.35rem 0;font-size:.85rem}
 #draw-killer-manual-note:empty{display:none}
+#draw-killer-manual-fields .draw-tier-editor{flex-basis:100%;margin-top:.35rem}
+.draw-tier-editor .draw-tier-navigation{margin-top:.45rem}

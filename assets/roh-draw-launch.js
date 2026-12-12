@@ -59,7 +59,7 @@
     }
     const seasonId = season.value;
     if (!seasonId) return;
-    popup = window.open('roulette.html?v=26', '_blank', 'popup,width=1280,height=800');
+    popup = window.open('roulette.html?v=27', '_blank', 'popup,width=1280,height=800');
     if (!popup) {
       output.textContent = 'ポップアップを許可してから、もう一度開いてください。';
       return;
@@ -92,7 +92,7 @@
         const empty = submissions.filter(row => !['A', 'B', 'C', 'D'].some(tier => row.tiers?.[tier]?.length));
         if (empty.length) throw Error('A〜Dに抽選候補がいません：' + empty.map(row => row.name).join('、'));
         output.textContent = '';
-        return { chosen, submissions };
+        return { chosen: { ...chosen, id: seasonId }, submissions };
       } catch (error) {
         output.textContent = error.message;
         return { error: error.message };
@@ -111,6 +111,11 @@
       preparation = null;
       return;
     }
-    target.rohStartDraw(chosen.title, submissions, rows => publishResults(chosen, rows, target));
+    target.rohStartDraw(chosen.title, submissions, rows => publishResults(chosen, rows, target), async name => {
+      const { submissions: latest } = await rohAdmin.request('list_submitted_tiers', { season_id: chosen.id });
+      const matches = latest.filter(entry => nameKey(entry.name) === nameKey(name) && entry.submitted);
+      if (matches.length !== 1) throw Error('この参加者の提出済みティア表を取得できません。');
+      return matches[0].tiers;
+    });
   };
 })();

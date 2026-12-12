@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=20">
+<link rel="stylesheet" href="assets/roh-draw.css?v=21">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -70,6 +70,16 @@
 <label>参加者 <select id="draw-killer-manual-person"></select></label>
 <label>キラー <select id="draw-killer-manual-choice" required></select></label>
 <button type="submit">手動で確定</button>
+<button type="button" id="draw-killer-redraw">この人だけ引き直す</button>
+<details class="draw-tier-editor">
+<summary>この参加者のティア表を修正</summary>
+<div class="draw-tier-navigation">
+<label>対象キラー <select id="draw-tier-edit-killer"></select></label>
+<label>移動先 <select id="draw-tier-edit-target"><option value="">ティア表から外す</option><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+<button type="button" id="draw-tier-edit-apply">ティア表に反映</button>
+<button type="button" id="draw-tier-edit-refresh">最新の提出内容を読み込む</button>
+</div>
+</details>
 </fieldset>
 <p id="draw-killer-manual-note" role="status"></p>
 </details>
@@ -85,6 +95,6 @@
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=21"></script>
+<script src="assets/roh-draw.js?v=22"></script>
 </body>
 </html>
