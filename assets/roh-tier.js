@@ -5,7 +5,77 @@
   const signOut = byId('sign-out');
   const form = byId('tier-form');
   const seasonSelect = byId('tier-season');
-  const inputs = new Map();
+  const tierKeys = ['S', 'A', 'B', 'C', 'D'];
+  const tierRows = new Map();
+  const normalized = name => name.normalize('NFKC').trim().toLowerCase();
+  const portraits = new Map(rohKillers.flatMap(killer =>
+    [killer.name, ...(killer.aliases || [])].map(name => [normalized(name), killer])));
+  const dialog = byId('killer-dialog');
+  let tiers, selectedKiller, selectedTier, editable, changed = false;
+  byId('killer-cancel').onclick = () => dialog.close();
+
+  function card(name, tier) {
+    const portrait = portraits.get(normalized(name));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'killer-card';
+    button.disabled = !editable;
+    const label = document.createElement('span');
+    label.textContent = name;
+    if (portrait) {
+      const img = document.createElement('img');
+      img.src = portrait.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.onerror = () => img.remove();
+      button.append(img);
+    }
+    button.append(label);
+    button.onclick = () => {
+      selectedKiller = name;
+      selectedTier = tier;
+      byId('killer-dialog-title').textContent = name;
+      for (const option of byId('killer-actions').children) {
+        option.disabled = option.dataset.tier === (tier || '');
+        option.hidden = !tier && !option.dataset.tier;
+      }
+      dialog.showModal();
+    };
+    return button;
+  }
+
+  function renderCards() {
+    const assigned = new Set();
+    for (const [tier, row] of tierRows) {
+      row.replaceChildren(...tiers[tier].map(name => {
+        assigned.add(portraits.get(normalized(name))?.name || normalized(name));
+        return card(name, tier);
+      }));
+    }
+    byId('tier-catalog').replaceChildren(...rohKillers.filter(k => !assigned.has(k.name)).map(k => card(k.name, '')));
+  }
+
+  byId('killer-actions').replaceChildren(...[...tierKeys, ''].map(tier => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.dataset.tier = tier;
+    option.textContent = tier ? tier + 'に入れる' : '未分類に戻す';
+    option.onclick = () => {
+      if (!editable) return;
+      if (selectedTier) tiers[selectedTier] = tiers[selectedTier].filter(name => name !== selectedKiller);
+      if (tier) tiers[tier].push(selectedKiller);
+      changed = true;
+      dialog.close();
+      renderCards();
+      setStatus('未保存の変更があります。');
+    };
+    return option;
+  }));
+  window.addEventListener('beforeunload', event => {
+    if (changed) { event.preventDefault(); event.returnValue = ''; }
+  });
+
   const setStatus = message => { status.textContent = message; };
   const messages = {
     ROH_LOGIN_REQUIRED: 'Discordでログインし直してください。',
@@ -48,26 +118,34 @@
       setStatus('運営名簿に登録されているシーズンがありません。');
       return;
     }
-    for (const tier of ['S', 'A', 'B', 'C', 'D']) {
-      const label = document.createElement('label');
-      const badge = document.createElement('strong');
+    for (const tier of tierKeys) {
+      const row = document.createElement('section');
+      row.className = 'tier-row';
+      const badge = document.createElement('h2');
+      badge.className = 'tier-badge';
       badge.textContent = tier;
-      const input = document.createElement('textarea');
-      input.rows = 2;
-      input.setAttribute('aria-label', tier + 'ティアのキラー');
-      label.append(badge, input);
-      byId('tier-rows').append(label);
-      inputs.set(tier, input);
+      const cards = document.createElement('div');
+      cards.className = 'killer-cards';
+      cards.setAttribute('aria-label', tier + 'ティア');
+      row.append(badge, cards);
+      byId('tier-rows').append(row);
+      tierRows.set(tier, cards);
     }
     seasonSelect.replaceChildren(...seasons.map(s => new Option(s.title, s.id)));
+    let currentSeasonId;
     function showSeason() {
       const season = seasons.find(s => s.id === seasonSelect.value);
-      byId('tier-member').textContent = season.name;
-      for (const [tier, input] of inputs) {
-        input.value = (season.tiers?.[tier] || []).join('\n');
-        input.readOnly = !season.editable;
+      if (changed && !confirm('未保存の変更を破棄してシーズンを切り替えますか？')) {
+        seasonSelect.value = currentSeasonId;
+        return;
       }
-      for (const button of form.querySelectorAll('button')) button.disabled = !season.editable;
+      currentSeasonId = season.id;
+      changed = false;
+      byId('tier-member').textContent = season.name;
+      tiers = Object.fromEntries(tierKeys.map(tier => [tier, [...(season.tiers?.[tier] || [])]]));
+      editable = season.editable;
+      renderCards();
+      for (const button of form.querySelectorAll('.actions button')) button.disabled = !editable;
       setStatus(season.submitted ? '提出済み' : season.revision ? '下書きを保存済み' : '未提出');
     }
     seasonSelect.onchange = showSeason;
@@ -78,8 +156,6 @@
       const season = seasons.find(s => s.id === seasonSelect.value);
       if (seasonSelect.disabled || !season.editable) return;
       const submit = event.submitter?.value === 'submit';
-      const tiers = Object.fromEntries([...inputs].map(([tier, input]) =>
-        [tier, input.value.split(/\r?\n/).map(name => name.normalize('NFKC').trim()).filter(Boolean)]));
       if (!submit && season.submitted) {
         setStatus('提出済みの表を修正するときは「運営に提出」を押してください。');
         return;
@@ -92,6 +168,7 @@
         });
         if (result.error) throw result.error;
         seasons = result.data;
+        changed = false;
         setStatus(submit ? '運営に提出しました。' : '下書きを保存しました。');
       } catch (err) {
         setStatus(messages[err.message] || 'ティア表を保存できませんでした。');

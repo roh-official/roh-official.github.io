@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ティア表作成 | ROH</title>
-<link rel="stylesheet" href="assets/roh-tier.css">
+<link rel="stylesheet" href="assets/roh-tier.css?v=2">
 <script src="assets/roh-store.js" defer></script>
-<script src="assets/roh-tier.js" defer></script>
+<script src="assets/roh-killers.js" defer></script>
+<script src="assets/roh-tier.js?v=2" defer></script>
 </head>
 <body>
 <header><a href="index.html">ROH</a><button id="sign-out" hidden>ログアウト</button></header>
@@ -18,10 +19,20 @@
 <label for="tier-season">シーズン</label>
 <select id="tier-season"></select>
 <p id="tier-member"></p>
-<p>使えるキラーの名前を、各ティアに1行ずつ入力してください。</p>
+<p>キラーの画像を選び、入れるティアを選んでください。</p>
 <div class="tiers" id="tier-rows"></div>
+<section class="available" aria-labelledby="unassigned-title">
+<h2 id="unassigned-title">未分類のキラー</h2>
+<div id="tier-catalog" class="killer-cards"></div>
+<p class="portrait-credit"><a href="https://deadbydaylight.com/ja/game/characters/" target="_blank" rel="noopener noreferrer">画像出典：Dead by Daylight 公式キャラクター一覧</a></p>
+</section>
 <div class="actions"><button type="submit" value="draft">下書きを保存</button><button type="submit" value="submit">運営に提出</button></div>
 </form>
+<dialog id="killer-dialog" aria-labelledby="killer-dialog-title">
+<h2 id="killer-dialog-title"></h2>
+<div id="killer-actions" class="actions"></div>
+<button id="killer-cancel" type="button">キャンセル</button>
+</dialog>
 </main>
 </body>
 </html>
