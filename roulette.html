@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=15">
+<link rel="stylesheet" href="assets/roh-draw.css?v=16">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -30,6 +30,12 @@
 <p id="draw-publication-status" role="status"></p>
 </section>
 <aside class="draw-board">
+<nav id="draw-screens" aria-label="抽選画面" hidden>
+<button type="button" data-screen="order">参加順</button>
+<button type="button" data-screen="tier">ティア</button>
+<button type="button" data-screen="killer">キラー</button>
+<button type="button" data-screen="done">抽選結果</button>
+</nav>
 <form id="draw-tier-settings">
 <h3>ティアの抽選比率</h3>
 <p>A〜Dの比率を入力してください。1 : 1 : 1 : 1 は均等です。</p>
@@ -68,6 +74,6 @@
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=17"></script>
+<script src="assets/roh-draw.js?v=18"></script>
 </body>
 </html>

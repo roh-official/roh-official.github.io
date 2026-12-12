@@ -30,7 +30,7 @@
     killer: ['#352351', '#79457d', '#346783'],
   };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let phase, remaining, order, cursor, used, busy = false;
+  let phase, remaining, order, tierCursor, killerCursor, used, busy = false;
 
   function updateVolume() {
     const percent = volumeInput.value + '%';
@@ -201,17 +201,18 @@
     confirmed.hidden = phase !== 'killer';
     confirmedList.replaceChildren();
     if (phase === 'killer') {
-      for (const entry of order.slice(0, cursor)) {
+      for (const entry of order.slice(0, killerCursor)) {
         const row = document.createElement('li');
         row.textContent = entry.name + ' ／ ' + (entry.killer || '候補なし');
         confirmedList.append(row);
       }
-      get('draw-confirmed-empty').hidden = cursor > 0;
+      get('draw-confirmed-empty').hidden = killerCursor > 0;
     }
     board.replaceChildren();
-    get('draw-board-title').textContent = phase === 'killer' ? person.name + 'のティア表' :
+    get('draw-board-title').textContent = phase === 'killer' ? (person ? person.name + 'のティア表' : '') :
       phase === 'order' ? '決定した順番' : phase === 'tier' ? 'ティア結果' : '最終結果';
     if (phase === 'killer') {
+      if (!person) return;
       const displayTiers = [person.tier, ...tierOrder.filter(tier => tier !== person.tier)];
       for (const tier of displayTiers) {
         const row = document.createElement('div');
@@ -257,7 +258,7 @@
     list.className = 'draw-list';
     for (const [i, entry] of order.entries()) {
       const item = document.createElement('li');
-      if (phase === 'tier' && i === cursor) item.setAttribute('aria-current', 'true');
+      if (phase === 'tier' && i === tierCursor) item.setAttribute('aria-current', 'true');
       item.textContent = [entry.name, phase === 'order' ? '' : entry.tier || '抽選待ち',
         phase === 'done' ? entry.killer || '候補なし' : ''].filter(Boolean).join(' ／ ');
       list.append(item);
@@ -266,10 +267,10 @@
   }
 
   function drawState() {
-    const person = phase === 'tier' || phase === 'killer' ? order[cursor] : null;
+    const person = phase === 'tier' ? order[tierCursor] : phase === 'killer' ? order[killerCursor] : null;
     if (phase === 'order') return { values: remaining.map(p => p.name), person };
     if (phase === 'tier') return { values: drawTiers.filter(t => person.tiers[t].length), person };
-    if (phase === 'killer') {
+    if (phase === 'killer' && person) {
       const { names, tiers } = availableKillers(person);
       return { person, values: names, eligible: tiers };
     }
@@ -282,33 +283,53 @@
   const tierNext = get('draw-tier-next');
   const toKillers = get('draw-to-killers');
   const backToTiers = get('draw-back-to-tiers');
-  const allTiersDrawn = () => order.every(entry => entry.tier);
+  const allTiersDrawn = () => !remaining.length && order.every(entry => entry.tier);
+  const allKillersDrawn = () => allTiersDrawn() && killerCursor === order.length;
+  const screenNavigation = get('draw-screens');
+  const screenButtons = [...screenNavigation.querySelectorAll('button')];
 
-  function selectTierPerson(index) {
-    if (phase !== 'tier' || busy || !order[index]) return;
-    cursor = index;
+  function canOpenScreen(screen) {
+    if (phase === 'setup' || busy) return false;
+    if (screen === 'tier') return !remaining.length;
+    if (screen === 'killer') return allTiersDrawn();
+    if (screen === 'done') return allKillersDrawn();
+    return screen === 'order';
+  }
+
+  function selectScreen(screen) {
+    if (!canOpenScreen(screen) || screen === phase) return;
+    phase = screen;
     render();
   }
 
-  tierPrevious.onclick = () => selectTierPerson(cursor - 1);
-  tierNext.onclick = () => selectTierPerson(cursor + 1);
+  for (const button of screenButtons) {
+    button.onclick = () => selectScreen(button.dataset.screen);
+  }
+
+  function selectTierPerson(index) {
+    if (phase !== 'tier' || busy || !order[index]) return;
+    tierCursor = index;
+    render();
+  }
+
+  tierPrevious.onclick = () => selectTierPerson(tierCursor - 1);
+  tierNext.onclick = () => selectTierPerson(tierCursor + 1);
   tierPerson.onchange = () => selectTierPerson(Number(tierPerson.value));
-  toKillers.onclick = () => {
-    if (phase !== 'tier' || busy || !allTiersDrawn()) return;
-    phase = 'killer';
-    cursor = 0;
-    render();
-  };
-  backToTiers.onclick = () => {
-    if (phase !== 'killer' || cursor !== 0 || busy) return;
-    phase = 'tier';
-    render();
-  };
+  toKillers.onclick = () => selectScreen('killer');
+  backToTiers.onclick = () => selectScreen('tier');
 
   function render() {
     const { person, values, eligible } = drawState();
     const segments = wheelSegments(values);
     const isSetup = phase === 'setup';
+    const stageComplete = phase === 'order' && !remaining.length || phase === 'killer' && allKillersDrawn();
+    const tierReadOnly = phase === 'tier' && killerCursor > 0;
+    screenNavigation.hidden = isSetup;
+    for (const button of screenButtons) {
+      button.disabled = !canOpenScreen(button.dataset.screen);
+      if (button.dataset.screen === phase) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
     tierSettings.hidden = !isSetup;
     motion.closest('.draw-stage').hidden = isSetup;
     get('draw-board-title').hidden = isSetup;
@@ -318,13 +339,13 @@
     tierOdds.hidden = phase !== 'tier';
     tierNavigation.hidden = phase !== 'tier';
     tierNavigation.disabled = busy;
-    backToTiers.hidden = phase !== 'killer' || cursor !== 0 || busy;
+    backToTiers.hidden = phase !== 'killer' || busy;
     if (phase === 'tier') {
       tierPerson.replaceChildren(...order.map((entry, i) =>
         new Option((i + 1) + '. ' + entry.name + ' ／ ' + (entry.tier || '抽選待ち'), i)));
-      tierPerson.value = String(cursor);
-      tierPrevious.disabled = cursor === 0;
-      tierNext.disabled = cursor === order.length - 1;
+      tierPerson.value = String(tierCursor);
+      tierPrevious.disabled = tierCursor === 0;
+      tierNext.disabled = tierCursor === order.length - 1;
       toKillers.disabled = !allTiersDrawn();
       const empty = drawTiers.filter(tier => !values.includes(tier));
       const equal = segments.every(segment => segment.chance === segments[0].chance);
@@ -337,42 +358,44 @@
     }
     dialog.dataset.phase = phase;
     get('draw-title').textContent = phaseTitles[phase];
+    const currentIndex = phase === 'tier' ? tierCursor : killerCursor;
     get('draw-person').textContent = person ?
-      person.name + '　' + (cursor + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
+      person.name + '　' + (currentIndex + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
       phase === 'order' ? '残り ' + remaining.length + '人' : '';
     renderBoard(person, eligible);
-    spinButton.hidden = phase === 'done';
+    spinButton.hidden = phase === 'done' || stageComplete || tierReadOnly;
     publishButton.hidden = phase !== 'done';
     spinButton.textContent = phase === 'tier' && person.tier ? 'ティアを引き直す' :
       values.length ? '回す' : '候補なしで次へ';
-    const fallback = phase === 'killer' && eligible.size && !eligible.has(person.tier);
+    const fallback = phase === 'killer' && person && eligible.size && !eligible.has(person.tier);
     get('draw-status').textContent = phase === 'done' ? '全員の抽選が終わりました。' :
+      stageComplete ? (phase === 'order' ? '参加順が確定しました。' : 'キラー抽選は終了しました。') :
       phase === 'tier' && person.tier ? '確定済みティア　' + person.tier :
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
     motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-    if (isSetup || phase === 'done') motion.replaceChildren();
+    if (isSetup || phase === 'done' || stageComplete) motion.replaceChildren();
     else wheel(segments);
   }
 
   function commitResult(name, index) {
     if (phase === 'order') {
       order.push(remaining.splice(index, 1)[0]);
-      if (!remaining.length) { phase = 'tier'; cursor = 0; }
+      if (!remaining.length) phase = 'tier';
     } else if (phase === 'tier') {
-      order[cursor].tier = name;
-      const next = order.findIndex((entry, i) => i > cursor && !entry.tier);
+      order[tierCursor].tier = name;
+      const next = order.findIndex((entry, i) => i > tierCursor && !entry.tier);
       const firstPending = order.findIndex(entry => !entry.tier);
-      if (firstPending !== -1) cursor = next === -1 ? firstPending : next;
+      if (firstPending !== -1) tierCursor = next === -1 ? firstPending : next;
     } else {
-      order[cursor++].killer = name;
+      order[killerCursor++].killer = name;
       if (name) used.add(killerKey(name));
-      if (cursor === order.length) phase = 'done';
+      if (killerCursor === order.length) phase = 'done';
     }
   }
 
   spinButton.onclick = async () => {
-    if (busy || phase === 'setup' || phase === 'done') return;
+    if (busy || spinButton.hidden || phase === 'setup') return;
     const { values, person } = drawState();
     if (phase === 'tier' && person.tier && !confirm(person.name + 'のティアを引き直しますか？')) return;
     const segments = wheelSegments(values);
@@ -380,6 +403,7 @@
     const index = segments.findIndex(segment => ticket < segment.upper);
     const name = values[index] || '';
     busy = true;
+    for (const button of screenButtons) button.disabled = true;
     tierNavigation.disabled = true;
     backToTiers.hidden = true;
     spinButton.disabled = true;
@@ -455,7 +479,8 @@
     used = new Set();
     phase = 'setup';
     [...weightFields.querySelectorAll('input')].forEach((input, i) => { input.value = tierWeights[i]; });
-    cursor = 0;
+    tierCursor = 0;
+    killerCursor = 0;
     busy = false;
     spinButton.disabled = false;
     spinButton.onclick = spin;
