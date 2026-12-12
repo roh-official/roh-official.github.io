@@ -288,8 +288,7 @@
   const screenNavigation = get('draw-screens');
   const screenButtons = [...screenNavigation.querySelectorAll('button')];
 
-  function canOpenScreen(screen) {
-    if (phase === 'setup' || busy) return false;
+  function isScreenReady(screen) {
     if (screen === 'tier') return !remaining.length;
     if (screen === 'killer') return allTiersDrawn();
     if (screen === 'done') return allKillersDrawn();
@@ -297,7 +296,7 @@
   }
 
   function selectScreen(screen) {
-    if (!canOpenScreen(screen) || screen === phase) return;
+    if (phase === 'setup' || busy || screen === phase) return;
     phase = screen;
     render();
   }
@@ -315,7 +314,7 @@
   tierPrevious.onclick = () => selectTierPerson(tierCursor - 1);
   tierNext.onclick = () => selectTierPerson(tierCursor + 1);
   tierPerson.onchange = () => selectTierPerson(Number(tierPerson.value));
-  toKillers.onclick = () => selectScreen('killer');
+  toKillers.onclick = () => { if (isScreenReady('killer')) selectScreen('killer'); };
   backToTiers.onclick = () => selectScreen('tier');
 
   const manualForm = get('draw-killer-manual');
@@ -323,7 +322,7 @@
   const manualPerson = get('draw-killer-manual-person');
   const manualChoice = get('draw-killer-manual-choice');
   const manualNote = get('draw-killer-manual-note');
-  const canEditKiller = () => phase === 'killer' && !busy && !publishButton.disabled;
+  const canEditKiller = () => phase === 'killer' && isScreenReady('killer') && !busy && !publishButton.disabled;
 
   function manualCandidates(entry) {
     return entry ? availableKillers(entry, entry.killer ? killerKey(entry.killer) : '').names : [];
@@ -360,10 +359,11 @@
   };
 
   function render() {
-    const { person, values, eligible } = drawState();
-    const segments = wheelSegments(values);
     const isSetup = phase === 'setup';
-    manualForm.hidden = phase !== 'killer' || publishButton.disabled;
+    const ready = isScreenReady(phase);
+    const { person, values, eligible } = ready ? drawState() : { values: [], person: null };
+    const segments = wheelSegments(values);
+    manualForm.hidden = phase !== 'killer' || !ready || publishButton.disabled;
     manualFields.disabled = !canEditKiller();
     if (!manualForm.hidden) {
       manualPerson.replaceChildren(...order.slice(0, killerCursor + 1).map((entry, i) =>
@@ -375,21 +375,21 @@
     const tierReadOnly = phase === 'tier' && killerCursor > 0;
     screenNavigation.hidden = isSetup;
     for (const button of screenButtons) {
-      button.disabled = !canOpenScreen(button.dataset.screen);
+      button.disabled = busy;
       if (button.dataset.screen === phase) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
     }
     tierSettings.hidden = !isSetup;
     motion.closest('.draw-stage').hidden = isSetup;
-    get('draw-board-title').hidden = isSetup;
-    board.hidden = isSetup;
+    get('draw-board-title').hidden = !ready;
+    board.hidden = !ready;
     resetButton.hidden = isSetup;
     const tierOdds = get('draw-tier-odds');
-    tierOdds.hidden = phase !== 'tier';
-    tierNavigation.hidden = phase !== 'tier';
+    tierOdds.hidden = phase !== 'tier' || !ready;
+    tierNavigation.hidden = phase !== 'tier' || !ready;
     tierNavigation.disabled = busy;
-    backToTiers.hidden = phase !== 'killer' || busy;
-    if (phase === 'tier') {
+    backToTiers.hidden = phase !== 'killer' || !ready || busy;
+    if (phase === 'tier' && ready) {
       tierPerson.replaceChildren(...order.map((entry, i) =>
         new Option((i + 1) + '. ' + entry.name + ' ／ ' + (entry.tier || '抽選待ち'), i)));
       tierPerson.value = String(tierCursor);
@@ -411,13 +411,16 @@
     get('draw-person').textContent = person ?
       person.name + '　' + (currentIndex + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
       phase === 'order' ? '残り ' + remaining.length + '人' : '';
-    renderBoard(person, eligible);
-    spinButton.hidden = phase === 'done' || stageComplete || tierReadOnly;
-    publishButton.hidden = phase !== 'done';
-    spinButton.textContent = phase === 'tier' && person.tier ? 'ティアを引き直す' :
+    if (ready) renderBoard(person, eligible);
+    else get('draw-confirmed').hidden = true;
+    spinButton.hidden = !ready || phase === 'done' || stageComplete || tierReadOnly;
+    publishButton.hidden = phase !== 'done' || !ready;
+    spinButton.textContent = phase === 'tier' && person?.tier ? 'ティアを引き直す' :
       values.length ? '回す' : '候補なしで次へ';
     const fallback = phase === 'killer' && person && eligible.size && !eligible.has(person.tier);
-    get('draw-status').textContent = phase === 'done' ? '全員の抽選が終わりました。' :
+    const waiting = { tier: '参加順を全員分確定すると、ティアを回せます。', killer: 'ティアを全員分確定すると、キラーを回せます。', done: 'キラー抽選が終わると、結果を確認できます。' };
+    get('draw-status').textContent = !ready ? waiting[phase] || '' :
+      phase === 'done' ? '全員の抽選が終わりました。' :
       stageComplete ? (phase === 'order' ? '参加順が確定しました。' : 'キラー抽選は終了しました。') :
       phase === 'tier' && person.tier ? '確定済みティア　' + person.tier :
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
@@ -506,7 +509,7 @@
   });
 
   publishButton.onclick = async () => {
-    if (phase !== 'done' || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
+    if (phase !== 'done' || !isScreenReady('done') || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
     const status = get('draw-publication-status');
     publishButton.disabled = true;
     resetButton.disabled = true;
