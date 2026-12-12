@@ -1,5 +1,5 @@
 // Portraits and Japanese names from the official Dead by Daylight character directory.
-// Chucky and The Shape portraits sourced from Kamigame (https://kamigame.jp/dbd/index.html).
+// Chucky, The Shape, and The Cenobite portraits sourced from Kamigame (https://kamigame.jp/dbd/index.html).
 window.rohKillers = [
   {"name": "トラッパー", "image": "https://assets.deadbydaylight.com/K01_The_Trapper_bd1ca1a3dc.png"},
   {"name": "レイス", "image": "https://assets.deadbydaylight.com/K02_The_Wraith_d67b566a99.png"},
@@ -45,4 +45,5 @@ window.rohKillers = [
   {"name": "テリファー", "image": "https://assets.deadbydaylight.com/K45_The_Terrifier_e634912c89.png"},
   {"name": "チャッキー", "image": "https://lh3.googleusercontent.com/-oSb1twzZrbAV0wCotRkhTGScJmw7gtzFKa-GJX55JHZRdtg92kYhFSADjgVSC6BXGzHVM76ObpeDi_HGLxUZZUmICz6fmQK8uEegQmwrf-5FA", "aliases": ["グッドガイ", "The Good Guy", "Chucky"]},
   {"name": "シェイプ", "image": "https://lh3.googleusercontent.com/W80FNQKwOlZh4dsaMoOqidCEa1uMSSDyzLK8JJV4VYvEwYpOQ2X-a1b1KgfDAHLMDv7ypKUbPJ64b3lVfncY6aay9HpcHKD6saBpB8ghhubj", "aliases": ["マイケル", "マイケル・マイヤーズ", "The Shape"]},
+  {"name": "セノバイト", "image": "https://lh3.googleusercontent.com/9o1alX2PNpltC9U7O8akBaN0vVbD7BWvyvfpPCLqVUPITAyMU_TJCm0BdYyPSdVvhnYLqHy_IjuCEZJHm6sjxQDMU_AmWp9lMdV7HSc8Lp4N", "aliases": ["ピンヘッド", "The Cenobite", "Pinhead"]},
 ];
