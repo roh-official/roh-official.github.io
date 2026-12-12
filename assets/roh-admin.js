@@ -28,7 +28,11 @@ window.rohAdmin = (() => {
       }, body: JSON.stringify({ action, data, providerToken: session.provider_token }),
     });
     const result = await response.json();
-    if (!response.ok) throw Error(messages[result.error] || '操作に失敗しました。入力内容と接続を確認してください。');
+    if (!response.ok) {
+      const error = Error(messages[result.error] || '操作に失敗しました。入力内容と接続を確認してください。');
+      error.code = result.error;
+      throw error;
+    }
     return result;
   }
 
@@ -189,5 +193,9 @@ window.rohAdmin = (() => {
     if (session) await rosterAction('list', {}, '運営ロールを確認しました。');
   }
   init().catch(() => { byId('roster-status').textContent = 'Discordログインを初期化できません。'; });
-  return { request };
+  function getRosterSeason(id) {
+    const row = seasons.find(season => season.id === id);
+    return row && { title: row.title, start: row.start };
+  }
+  return { request, getRosterSeason };
 })();

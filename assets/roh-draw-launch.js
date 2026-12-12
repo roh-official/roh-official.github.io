@@ -69,12 +69,19 @@
     output.textContent = '提出済みのティア表を読み込んでいます…';
     preparation = (async () => {
       try {
-        const [{ seasons }, { submissions: online }] = await Promise.all([
-          rohAdmin.request('list', {}),
-          rohAdmin.request('list_submitted_tiers', { season_id: seasonId }),
-        ]);
-        const chosen = seasons.find(row => row.id === seasonId);
+        const chosen = rohAdmin.getRosterSeason(seasonId);
         if (!chosen) throw Error('抽選するシーズンを選び直してください。');
+        const readTiers = () => rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
+        const { submissions: online } = await readTiers().catch(async error => {
+          if (error.code !== 'DISCORD_RATE_LIMITED' || target.closed) throw error;
+          const message = 'Discordの応答を待っています。5秒後に再試行します。';
+          output.textContent = message;
+          const loading = target.document.getElementById('draw-loading');
+          if (loading) loading.textContent = message;
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          if (target.closed) throw error;
+          return readTiers();
+        });
         const submissions = await rohDrawLegacy.merge(seasonId, online);
         if (!submissions.length) throw Error('このシーズンには有効な参加者がいません。');
         if (new Set(submissions.map(row => nameKey(row.name))).size !== submissions.length) {
