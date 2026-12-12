@@ -399,7 +399,7 @@
     manualChoice.replaceChildren(new Option('選択してください', ''), ...choices.map(name => new Option(name, name)));
     manualChoice.disabled = !choices.length;
     manualSubmit.disabled = !choices.length || index > killerCursor;
-    redrawButton.disabled = index >= killerCursor || !choices.length;
+    redrawButton.disabled = index >= killerCursor;
     const listed = tierOrder.flatMap(tier => entry.tiers[tier].map(name => [name, tier]));
     const existing = new Set(listed.map(([name]) => killerKey(name)));
     tierEditKiller.replaceChildren(...listed.map(([name, tier]) => new Option(name + '（' + tier + '）', name)),
@@ -463,10 +463,11 @@
   redrawButton.onclick = () => {
     if (!canEditKiller()) return;
     const index = Number(manualPerson.value);
-    const entry = order[index];
-    if (index >= killerCursor || !manualCandidates(entry).length || !confirm(entry.name + 'のキラーだけ引き直しますか？')) return;
+    if (!order[index] || index >= killerCursor) return;
     redrawIndex = index;
     render();
+    if (!spinButton.disabled) spinButton.focus();
+    else candidateAddChoice.focus();
   };
   cancelRedraw.onclick = () => {
     if (busy) return;
@@ -689,7 +690,7 @@
         (empty.length ? ' ／ ' + empty.join('・') + '（キラー未登録）' : '');
     }
     dialog.dataset.phase = phase;
-    get('draw-title').textContent = phaseTitles[phase];
+    get('draw-title').textContent = phase === 'killer' && redrawIndex !== null ? 'キラー引き直し' : phaseTitles[phase];
     const currentIndex = phase === 'tier' ? tierCursor : redrawIndex ?? killerCursor;
     get('draw-person').textContent = person ?
       person.name + '　' + (currentIndex + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
@@ -705,11 +706,15 @@
     downloadButton.hidden = phase !== 'done' || !order.length;
     spinButton.disabled = phase === 'killer' && redrawIndex !== null && !values.length;
     spinButton.textContent = phase === 'tier' && person?.tier ? 'ティアを引き直す' :
-      values.length ? '回す' : redrawIndex !== null ? '候補なし' : '候補なしで次へ';
+      phase === 'killer' && redrawIndex !== null ? '引き直しを回す' :
+      values.length ? '回す' : '候補なしで次へ';
     const fallback = phase === 'killer' && person && eligible.size && !eligible.has(person.tier);
     const waiting = { tier: '参加順を全員分確定すると、ティアを回せます。', killer: 'ティアを全員分確定すると、キラーを回せます。', done: 'キラー抽選が終わると、結果を確認できます。' };
     get('draw-status').textContent = !ready ? waiting[phase] || '' :
       phase === 'done' ? '全員の抽選が終わりました。' :
+      phase === 'killer' && redrawIndex !== null ?
+        (values.length ? '現在の結果　' + (person.killer || '候補なし') + '。回して「次へ」を押すと更新されます。' :
+          '引き直し候補がありません。右側で候補を追加してください。') :
       stageComplete ? (phase === 'order' ? '参加順が確定しました。' : 'キラー抽選は終了しました。') :
       phase === 'tier' && person.tier ? '確定済みティア　' + person.tier :
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
