@@ -119,24 +119,33 @@
     return value[0] % length;
   }
 
+  function canUseKiller(person, name, ownKiller) {
+    const key = killerKey(name);
+    return (!used.has(key) || key === ownKiller) && !person.tiers.S.some(killer => killerKey(killer) === key);
+  }
+
   function availableKillers(person, ownKiller = '') {
     const startingIndex = tierOrder.indexOf(person.tier);
     const banned = new Set(person.bannedKillers || []);
+    const candidates = new Map();
+    const tiers = new Set();
+    const add = name => {
+      const key = killerKey(name);
+      if (banned.has(key) || !canUseKiller(person, name, ownKiller)) return false;
+      candidates.set(key, name);
+      return true;
+    };
     for (let distance = 0; distance <= 1; distance++) {
-      const candidates = new Map();
-      const tiers = new Set();
       for (const [index, tier] of tierOrder.entries()) {
         if (tier === 'S' || Math.abs(index - startingIndex) !== distance) continue;
         for (const name of person.tiers[tier]) {
-          const key = killerKey(name);
-          if (banned.has(key) || (used.has(key) && key !== ownKiller)) continue;
-          candidates.set(key, name);
-          tiers.add(tier);
+          if (add(name)) tiers.add(tier);
         }
       }
-      if (candidates.size) return { names: [...candidates.values()], tiers };
+      if (tiers.size) break;
     }
-    return { names: [], tiers: new Set() };
+    for (const name of person.extraKillers || []) add(name);
+    return { names: [...candidates.values()], tiers };
   }
 
   const weightOfTier = tier => tierWeights[drawTiers.indexOf(tier)];
@@ -543,7 +552,7 @@
       }));
       order = restored.slice(0, draft.orderSize);
       remaining = restored.slice(draft.orderSize);
-      roster = restored.map(({ tier, killer, killerManual, killerNeedsReview, bannedKillers, ...entry }) => entry);
+      roster = restored.map(({ tier, killer, killerManual, killerNeedsReview, bannedKillers, extraKillers, ...entry }) => entry);
       phase = draft.phase;
       tierWeights = draft.tierWeights;
       tierCursor = draft.tierCursor;
@@ -571,11 +580,70 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const candidateEdit = get('draw-candidate-edit');
+  const candidateAddChoice = get('draw-candidate-add-choice');
+  const candidateRemoveChoice = get('draw-candidate-remove-choice');
+  const candidateAdd = get('draw-candidate-add');
+  const candidateRemove = get('draw-candidate-remove');
+
+  function extraOptions(person, values) {
+    const own = redrawIndex !== null && person.killer ? killerKey(person.killer) : '';
+    const visible = new Set(values.map(killerKey));
+    const catalog = [...new Set([...drawTiers.flatMap(tier => person.tiers[tier]), ...window.rohKillers.map(killer => killer.name)])];
+    const keys = new Set();
+    return catalog.filter(name => {
+      const key = killerKey(name);
+      if (visible.has(key) || keys.has(key) || !canUseKiller(person, name, own)) return false;
+      keys.add(key);
+      return true;
+    }).sort((a, b) => a.localeCompare(b, 'ja'));
+  }
+
+  function updateCandidateControls(person, values) {
+    candidateEdit.hidden = phase !== 'killer' || !person || publishButton.disabled;
+    if (candidateEdit.hidden) return;
+    const options = extraOptions(person, values);
+    candidateAddChoice.replaceChildren(new Option('キラーを選択', ''), ...options.map(name => new Option(name)));
+    candidateRemoveChoice.replaceChildren(new Option('キラーを選択', ''), ...values.map(name => new Option(name)));
+    candidateAddChoice.disabled = busy || !options.length;
+    candidateRemoveChoice.disabled = busy || !values.length;
+    candidateAdd.disabled = true;
+    candidateRemove.disabled = true;
+  }
+
+  candidateAddChoice.onchange = () => { candidateAdd.disabled = !candidateAddChoice.value; };
+  candidateRemoveChoice.onchange = () => { candidateRemove.disabled = !candidateRemoveChoice.value; };
+
+  candidateAdd.onclick = () => {
+    if (!canEditKiller()) return;
+    const { person, values } = drawState();
+    const name = candidateAddChoice.value;
+    if (!person || !extraOptions(person, values).includes(name)) return;
+    const key = killerKey(name);
+    person.bannedKillers = (person.bannedKillers || []).filter(banned => banned !== key);
+    person.extraKillers = [...(person.extraKillers || []).filter(extra => killerKey(extra) !== key), name];
+    render();
+    candidateAddChoice.focus();
+  };
+
+  candidateRemove.onclick = () => {
+    if (!canEditKiller()) return;
+    const { person, values } = drawState();
+    const name = candidateRemoveChoice.value;
+    if (!person || !values.includes(name)) return;
+    const key = killerKey(name);
+    person.extraKillers = (person.extraKillers || []).filter(extra => killerKey(extra) !== key);
+    person.bannedKillers = [...new Set([...(person.bannedKillers || []), key])];
+    render();
+    candidateRemoveChoice.focus();
+  };
+
   function render() {
     const isSetup = phase === 'setup';
     const ready = isScreenReady(phase);
     const { person, values, eligible } = ready ? drawState() : { values: [], person: null };
     const segments = wheelSegments(values);
+    updateCandidateControls(person, values);
     manualForm.hidden = phase !== 'killer' || !ready || publishButton.disabled || redrawIndex !== null;
     manualFields.disabled = !canEditKiller();
     if (!manualForm.hidden) {
@@ -677,6 +745,7 @@
     const index = segments.length ? randomIndex(segments.length) : 0;
     const name = segments[index]?.value || '';
     busy = true;
+    updateCandidateControls(person, values);
     manualFields.disabled = true;
     cancelRedraw.hidden = true;
     for (const button of board.querySelectorAll('.draw-killer-ban')) button.disabled = true;

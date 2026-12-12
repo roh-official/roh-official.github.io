@@ -104,3 +104,9 @@
 .draw-live .draw-killer-ban{padding:.15rem .35rem;font-size:.66rem;background:#302145;color:#f5e9ff;margin-top:.2rem}
 .draw-portrait[data-banned] img{opacity:.35;filter:grayscale(1)}
 .draw-live .draw-portrait[data-banned] .draw-killer-ban{background:#743c51}
+#draw-candidate-edit{margin:.4rem 0 .65rem}
+#draw-candidate-edit summary{cursor:pointer;color:var(--accent)}
+#draw-candidate-edit .draw-tier-navigation{margin-top:.45rem}
+#draw-candidate-edit label{display:grid;gap:.2rem;font-size:.85rem;min-width:0}
+#draw-candidate-edit select{max-width:100%;padding:.35rem}
+#draw-candidate-edit button{padding:.45rem .68rem;font-size:.82rem}

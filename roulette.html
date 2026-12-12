@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=23">
+<link rel="stylesheet" href="assets/roh-draw.css?v=24">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -93,12 +93,21 @@
 <p id="draw-confirmed-empty">確定済みのキラーはまだいません。</p>
 </section>
 <h3 id="draw-board-title">決定した順番</h3>
+<details id="draw-candidate-edit" hidden>
+<summary>ルーレット候補を追加・削除</summary>
+<div class="draw-tier-navigation">
+<label>追加するキラー <select id="draw-candidate-add-choice"></select></label>
+<button type="button" id="draw-candidate-add">円盤に追加</button>
+<label>外すキラー <select id="draw-candidate-remove-choice"></select></label>
+<button type="button" id="draw-candidate-remove">円盤から削除</button>
+</div>
+</details>
 <p id="draw-ban-guide" hidden>キラーの「BAN」を押すと、この参加者の抽選候補から外れます。</p>
 <div id="draw-board"></div>
 </aside>
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=24"></script>
+<script src="assets/roh-draw.js?v=25"></script>
 </body>
 </html>
