@@ -5,7 +5,8 @@
   const board = get('draw-board');
   const spinButton = get('draw-spin');
   const publishButton = get('draw-publish');
-  let publish, started = false;
+  const resetButton = get('draw-reset');
+  let publish, roster, started = false;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
   const drawTiers = tierOrder.slice(1);
   const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
@@ -162,6 +163,7 @@
     get('draw-status').textContent = phase === 'done' ? '全員の抽選が終わりました。' :
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
+    motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     if (phase === 'done') motion.replaceChildren();
     else wheel(values);
   }
@@ -187,6 +189,7 @@
     const name = values[index] || '';
     busy = true;
     spinButton.disabled = true;
+    resetButton.disabled = true;
     if (name) {
       get('draw-status').textContent = '抽選中…';
       const duration = wheelDurations[phase];
@@ -203,6 +206,7 @@
     get('draw-status').textContent = name ? '結果　' + name : '候補なし';
     spinButton.textContent = '次へ';
     spinButton.disabled = false;
+    resetButton.disabled = false;
     spinButton.onclick = () => {
       commitResult(name, index);
       busy = false;
@@ -222,6 +226,7 @@
     if (phase !== 'done' || !confirm('このシーズンの参加者情報に、全員の抽選結果を公開しますか？')) return;
     const status = get('draw-publication-status');
     publishButton.disabled = true;
+    resetButton.disabled = true;
     status.textContent = '公開しています…';
     try {
       await publish(order.map(({ name, tier, killer }, i) =>
@@ -231,21 +236,37 @@
     } catch (error) {
       status.textContent = error.message;
       publishButton.disabled = false;
+      resetButton.disabled = false;
     }
+  };
+
+  function resetDraw() {
+    remaining = roster.map(person => ({ ...person }));
+    order = [];
+    used = new Set();
+    phase = 'order';
+    cursor = 0;
+    busy = false;
+    spinButton.disabled = false;
+    spinButton.onclick = spin;
+    publishButton.disabled = false;
+    get('draw-publication-status').textContent = '';
+    render();
+  }
+
+  resetButton.onclick = () => {
+    if (resetButton.disabled || (!busy && !order.length)) return;
+    if (confirm('この画面の抽選結果を消して、参加順からやり直しますか？')) resetDraw();
   };
 
   window.rohStartDraw = (title, submissions, publishResults) => {
     if (started) return;
     publish = publishResults;
-    remaining = submissions.map(({ image, ...person }) =>
+    roster = submissions.map(({ image, ...person }) =>
       ({ ...person, imageUrl: image ? URL.createObjectURL(image) : null }));
-    order = [];
-    used = new Set();
-    phase = 'order';
-    cursor = 0;
+    resetDraw();
     get('draw-season').textContent = title;
     get('draw-loading').hidden = true;
-    render();
     dialog.hidden = false;
     started = true;
   };
