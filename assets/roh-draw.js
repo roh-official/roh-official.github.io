@@ -18,8 +18,7 @@
   const weightFields = get('draw-tier-weights');
   const percentage = new Intl.NumberFormat('ja', { style: 'percent', maximumFractionDigits: 2 });
   let tierWeights = [1, 1, 1, 1];
-  let tierWeightsLocked = false;
-  const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
+  const phaseTitles = { setup: '抽選前の設定', order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
   const normalize = value => value.normalize('NFKC').trim().toLowerCase();
   const portraits = new Map(window.rohKillers.flatMap(killer =>
     [killer.name, ...(killer.aliases || [])].map(name => [normalize(name), killer])));
@@ -150,11 +149,10 @@
 
   tierSettings.onsubmit = event => {
     event.preventDefault();
-    if (tierWeightsLocked) return;
+    if (phase !== 'setup') return;
     tierWeights = [...weightFields.querySelectorAll('input')].map(input => input.valueAsNumber);
-    get('draw-tier-weight-status').textContent = 'A・B・C・D の比率を ' + tierWeights.join(' : ') + ' に設定しました。';
-    tierSettings.querySelector('details').open = false;
-    if (phase === 'tier') render();
+    phase = 'order';
+    render();
   };
 
   function wheel(segments) {
@@ -281,8 +279,12 @@
   function render() {
     const { person, values, eligible } = drawState();
     const segments = wheelSegments(values);
-    tierSettings.hidden = phase !== 'order' && phase !== 'tier';
-    weightFields.disabled = tierWeightsLocked;
+    const isSetup = phase === 'setup';
+    tierSettings.hidden = !isSetup;
+    motion.closest('.draw-stage').hidden = isSetup;
+    get('draw-board-title').hidden = isSetup;
+    board.hidden = isSetup;
+    resetButton.hidden = isSetup;
     const tierOdds = get('draw-tier-odds');
     tierOdds.hidden = phase !== 'tier';
     if (phase === 'tier') {
@@ -309,7 +311,7 @@
       fallback ? '当選ティアの候補がないため、近いティア（' + [...eligible].join('・') + '）から抽選します。' :
       phase === 'killer' && !values.length ? '当選ティアと隣のティアに未確定の候補がいません。' : '';
     motion.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-    if (phase === 'done') motion.replaceChildren();
+    if (isSetup || phase === 'done') motion.replaceChildren();
     else wheel(segments);
   }
 
@@ -328,15 +330,11 @@
   }
 
   spinButton.onclick = async () => {
-    if (busy || phase === 'done') return;
+    if (busy || phase === 'setup' || phase === 'done') return;
     const { values } = drawState();
     const segments = wheelSegments(values);
     const ticket = values.length ? randomIndex(segments.at(-1).upper) : 0;
     const index = segments.findIndex(segment => ticket < segment.upper);
-    if (phase === 'tier') {
-      tierWeightsLocked = true;
-      weightFields.disabled = true;
-    }
     const name = values[index] || '';
     busy = true;
     spinButton.disabled = true;
@@ -410,8 +408,8 @@
     remaining = roster.map(person => ({ ...person }));
     order = [];
     used = new Set();
-    phase = 'order';
-    tierWeightsLocked = false;
+    phase = 'setup';
+    [...weightFields.querySelectorAll('input')].forEach((input, i) => { input.value = tierWeights[i]; });
     cursor = 0;
     busy = false;
     spinButton.disabled = false;
@@ -423,7 +421,7 @@
 
   resetButton.onclick = () => {
     if (resetButton.disabled || (!busy && !order.length)) return;
-    if (confirm('この画面の抽選結果を消して、参加順からやり直しますか？')) resetDraw();
+    if (confirm('この画面の抽選結果を消して、比率設定に戻りますか？')) resetDraw();
   };
 
   window.rohStartDraw = (title, submissions, publishResults) => {

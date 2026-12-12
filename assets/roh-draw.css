@@ -73,10 +73,10 @@
 #draw-tier-eligible{color:var(--accent);font-weight:700}
 #draw-tier-excluded{font-size:.9rem;color:#d1d9e6}
 #draw-tier-settings{margin-bottom:.75rem}
-#draw-tier-settings summary{cursor:pointer;color:var(--accent)}
 #draw-tier-settings p,#draw-tier-current-ratio{font-size:.85rem;color:#d1d9e6}
 #draw-tier-weights{display:flex;flex-wrap:wrap;gap:.5rem;border:0;padding:0;margin:0}
 #draw-tier-weights label{display:flex;align-items:center;gap:.25rem}
 #draw-tier-weights input{width:3.6rem;padding:.3rem}
 .draw-tier-row[data-drawn]{background:#283455}
-#draw-tier-weight-status:empty{display:none}
+[data-phase=setup] .draw-layout{grid-template-columns:minmax(0,560px);justify-content:center}
+#draw-tier-settings button{margin-top:1rem}

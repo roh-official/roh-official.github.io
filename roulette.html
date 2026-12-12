@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=13">
+<link rel="stylesheet" href="assets/roh-draw.css?v=14">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -31,18 +31,15 @@
 </section>
 <aside class="draw-board">
 <form id="draw-tier-settings">
-<details open>
-<summary>ティアの抽選比率を変更</summary>
-<p>参加順を回す前にA〜Dの比率を設定できます。初期値の1 : 1 : 1 : 1は均等です。</p>
+<h3>ティアの抽選比率</h3>
+<p>A〜Dの比率を入力してください。1 : 1 : 1 : 1 は均等です。</p>
 <fieldset id="draw-tier-weights" aria-label="ティアの抽選比率">
 <label>A <input type="number" min="1" max="100" step="1" value="1" required></label>
 <label>B <input type="number" min="1" max="100" step="1" value="1" required></label>
 <label>C <input type="number" min="1" max="100" step="1" value="1" required></label>
 <label>D <input type="number" min="1" max="100" step="1" value="1" required></label>
-<button type="submit">比率を反映</button>
 </fieldset>
-</details>
-<p id="draw-tier-weight-status" role="status"></p>
+<button type="submit">比率を確定して参加順抽選へ</button>
 </form>
 <section id="draw-tier-odds" aria-labelledby="draw-tier-odds-title" hidden>
 <h3 id="draw-tier-odds-title">今回のティア抽選</h3>
@@ -61,6 +58,6 @@
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=15"></script>
+<script src="assets/roh-draw.js?v=16"></script>
 </body>
 </html>
