@@ -192,13 +192,13 @@
         const disc = motion.querySelector('.draw-wheel');
         const target = 1440 - (index + .5) * 360 / values.length;
         await disc.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + target + 'deg)' }],
-          { duration: reducedMotion.matches ? 1 : 2100, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
+          { duration: reducedMotion.matches ? 1 : 3500, easing: 'cubic-bezier(.12,.71,.16,1)', fill: 'forwards' }).finished;
       } else if (!reducedMotion.matches) {
         for (let tick = 0; tick < 12; tick++) {
           const lane = strip(values, tick === 11 ? index : (index + tick + 1) % values.length);
           const offset = phase === 'tier' ? 'translateY(-12px)' : 'translateX(18px)';
           await lane.animate([{ transform: offset, opacity: .65 }, { transform: 'none', opacity: 1 }],
-            { duration: 50 + tick * 11 }).finished;
+            { duration: 100 + tick * 26 }).finished;
         }
       } else strip(values, index);
     }
