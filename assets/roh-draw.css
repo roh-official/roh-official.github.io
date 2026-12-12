@@ -1,7 +1,8 @@
-#roh-draw{--accent:#7cecff;--ink:#f4f7fb;width:min(1510px,calc(100% - 1rem));max-width:none;max-height:calc(100dvh - 1rem);min-height:min(700px,calc(100dvh - 1rem));margin:auto;padding:clamp(.75rem,2vw,2rem);border:1px solid #74889f;border-radius:12px;color:var(--ink);background:linear-gradient(#0a17282a,#0a142568),url(forest-hero.png) center/cover}
+#roh-draw{--accent:#7cecff;--ink:#f4f7fb;width:min(1510px,calc(100% - 1rem));max-width:none;max-height:calc(100dvh - 1rem);min-height:min(700px,calc(100dvh - 1rem));margin:auto;padding:clamp(.75rem,2vw,2rem);border:1px solid #74889f;border-radius:12px;color:var(--ink);position:relative;isolation:isolate;--forest-tint:linear-gradient(#0a17282a,#0a142568);background:#101a2c}
+#roh-draw::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--forest-tint),url(forest-hero.png) center/cover;filter:brightness(1.55) saturate(1.08)}
 #roh-draw::backdrop{background:#02060deb}
-#roh-draw[data-phase=tier]{--accent:#93caff;background:linear-gradient(#132f4a36,#132f4a70),url(forest-hero.png) center/cover}
-#roh-draw[data-phase=killer]{--accent:#d6a1fd;background:linear-gradient(#21142f35,#120d206e),url(forest-hero.png) center/cover}
+#roh-draw[data-phase=tier]{--accent:#93caff;--forest-tint:linear-gradient(#132f4a36,#132f4a70)}
+#roh-draw[data-phase=killer]{--accent:#d6a1fd;--forest-tint:linear-gradient(#21142f35,#120d206e)}
 #roh-draw .draw-top{position:static;display:flex;justify-content:space-between;gap:.45rem;background:transparent;padding:0 0 .6rem;border-bottom:1px solid #7890a47d;color:inherit}
 .draw-top strong{font-size:clamp(1.1rem,3vw,1.8rem);letter-spacing:.18em}
 #draw-title{text-align:center;color:#fff;font:700 clamp(1.65rem,4vw,3rem) Georgia,"Yu Mincho",serif;margin:.8rem 0}
