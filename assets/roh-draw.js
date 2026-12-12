@@ -7,6 +7,9 @@
   const publishButton = get('draw-publish');
   const resetButton = get('draw-reset');
   const soundButton = get('draw-sound');
+  const volumeInput = get('draw-volume');
+  const volumeValue = get('draw-volume-value');
+  const volumeKey = 'roh-draw-volume';
   let publish, roster, started = false;
   let audioContext, audioOutput, soundEnabled = true;
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
@@ -25,6 +28,29 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let phase, remaining, order, cursor, used, busy = false;
 
+  function updateVolume() {
+    const percent = volumeInput.value + '%';
+    volumeValue.textContent = percent;
+    volumeInput.setAttribute('aria-valuetext', percent);
+    if (audioOutput) audioOutput.gain.value = soundEnabled ? volumeInput.valueAsNumber / 100 : 0;
+  }
+
+  try {
+    const savedVolume = localStorage.getItem(volumeKey);
+    if (savedVolume !== null) volumeInput.value = savedVolume;
+  } catch {
+    // The slider still works when storage is unavailable.
+  }
+  updateVolume();
+  volumeInput.oninput = () => {
+    updateVolume();
+    try {
+      localStorage.setItem(volumeKey, volumeInput.value);
+    } catch {
+      // Keep using the selected volume in this window.
+    }
+  };
+
   function enableAudio() {
     if (!soundEnabled) return;
     try {
@@ -33,7 +59,7 @@
         if (!AudioContext) return;
         audioContext = new AudioContext();
         audioOutput = audioContext.createGain();
-        audioOutput.gain.value = .65;
+        updateVolume();
         audioOutput.connect(audioContext.destination);
       }
       if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
@@ -46,7 +72,7 @@
     soundEnabled = !soundEnabled;
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
     soundButton.textContent = soundEnabled ? '効果音 ON' : '効果音 OFF';
-    if (audioOutput) audioOutput.gain.value = soundEnabled ? .65 : 0;
+    updateVolume();
     enableAudio();
   };
 
