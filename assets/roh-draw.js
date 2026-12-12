@@ -83,6 +83,18 @@
   }
 
   function renderBoard(person, eligible) {
+    const confirmed = get('draw-confirmed');
+    const confirmedList = get('draw-confirmed-list');
+    confirmed.hidden = phase !== 'killer';
+    confirmedList.replaceChildren();
+    if (phase === 'killer') {
+      for (const entry of order.slice(0, cursor)) {
+        const row = document.createElement('li');
+        row.textContent = entry.name + ' ／ ' + (entry.killer || '候補なし');
+        confirmedList.append(row);
+      }
+      get('draw-confirmed-empty').hidden = cursor > 0;
+    }
     board.replaceChildren();
     get('draw-board-title').textContent = phase === 'killer' ? person.name + 'のティア表' :
       phase === 'order' ? '決定した順番' : phase === 'tier' ? 'ティア結果' : '最終結果';

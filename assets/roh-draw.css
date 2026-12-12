@@ -16,9 +16,9 @@
 .draw-list{margin:0;padding-left:2rem;max-height:50vh;overflow:auto}
 .draw-list li{padding:.4rem .25rem;border-bottom:1px solid #40516b;overflow-wrap:anywhere}
 .draw-list li[aria-current=true]{color:var(--accent);font-weight:bold}
-.draw-wheel-frame{position:relative;width:min(100%,360px,55vh);aspect-ratio:1;padding:.35rem}
+.draw-wheel-frame{position:relative;box-sizing:border-box;width:min(100%,430px,61vh);aspect-ratio:1;padding:.35rem}
 .draw-pointer{position:absolute;top:0;left:50%;z-index:2;transform:translateX(-50%);width:0;height:0;border-inline:12px solid transparent;border-top:23px solid #ffc66e;filter:drop-shadow(0 2px 2px #000)}
-.draw-wheel{position:relative;width:100%;height:100%;border:5px solid #b9a2ba;border-radius:50%;box-shadow:0 0 0 1px #211630,0 5px 18px #000a}
+.draw-wheel{position:relative;box-sizing:border-box;width:100%;height:100%;border:5px solid #b9a2ba;border-radius:50%;box-shadow:0 0 0 1px #211630,0 5px 18px #000a}
 .draw-wheel span{position:absolute;transform:translate(-50%,-50%);width:33%;font-size:clamp(.58rem,1.2vw,.82rem);line-height:1.12;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
 [data-phase=order] .draw-wheel,[data-phase=tier] .draw-wheel{border-color:var(--accent)}
 [data-phase=order] .draw-wheel{container-type:inline-size}
@@ -32,7 +32,7 @@
 .draw-portrait{display:grid;justify-items:center;width:clamp(2.8rem,6vw,4rem);text-align:center;line-height:1.12;font-size:.65rem;overflow-wrap:anywhere}
 .draw-portrait img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
 .draw-portrait[data-taken]{opacity:.55}
-@media(max-width:680px){.draw-layout{grid-template-columns:1fr}.draw-list{max-height:38vh}.draw-wheel-frame{width:min(95%,290px,47vh)}}
+@media(max-width:680px){.draw-layout{grid-template-columns:1fr}.draw-list{max-height:38vh}.draw-wheel-frame{width:min(95%,340px,53vh)}}
 .draw-submitted-image{display:block;width:100%;max-height:42vh;object-fit:contain;margin:.25rem 0 .6rem;border-radius:4px}
 #draw-legacy-dialog{width:min(1060px,calc(100% - 1rem));max-width:none;max-height:calc(100dvh - 1rem);padding:clamp(.6rem,2vw,1.2rem);border:1px solid #74889f;border-radius:12px}
 #draw-legacy-dialog::backdrop{background:#02060deb}
@@ -52,3 +52,6 @@
 .draw-live button{padding:.6rem 1.2rem;border:1px solid #fff9;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
 .draw-live button:disabled{opacity:.65;cursor:default}
 #draw-publication-status{color:var(--accent);overflow-wrap:anywhere}
+#draw-confirmed{padding-bottom:.65rem;margin-bottom:.75rem;border-bottom:1px solid #40516b}
+#draw-confirmed-list{max-height:10rem}
+#draw-confirmed-empty{margin:.3rem 0;color:#d1d9e6;font-size:.9rem}

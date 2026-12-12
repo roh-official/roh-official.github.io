@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROH 配信用ルーレット</title>
-<link rel="stylesheet" href="assets/roh-draw.css?v=6">
+<link rel="stylesheet" href="assets/roh-draw.css?v=7">
 </head>
 <body class="draw-live">
 <p id="draw-loading" role="status">抽選データを読み込んでいます…</p>
@@ -21,12 +21,17 @@
 <p id="draw-publication-status" role="status"></p>
 </section>
 <aside class="draw-board">
+<section id="draw-confirmed" aria-labelledby="draw-confirmed-title" hidden>
+<h3 id="draw-confirmed-title">確定済みキラー</h3>
+<ol id="draw-confirmed-list" class="draw-list"></ol>
+<p id="draw-confirmed-empty">確定済みのキラーはまだいません。</p>
+</section>
 <h3 id="draw-board-title">決定した順番</h3>
 <div id="draw-board"></div>
 </aside>
 </div>
 </main>
 <script src="assets/roh-killers.js"></script>
-<script src="assets/roh-draw.js?v=9"></script>
+<script src="assets/roh-draw.js?v=10"></script>
 </body>
 </html>
