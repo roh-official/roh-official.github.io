@@ -6,6 +6,7 @@
   const spinButton = get('draw-spin');
   const publishButton = get('draw-publish');
   const resetButton = get('draw-reset');
+  const cancelRedraw = get('draw-cancel-redraw');
   const downloadButton = get('draw-download');
   const draftStatus = get('draw-draft-status');
   let draftKey, lastSavedDraft = null, draftConflict = false;
@@ -120,6 +121,7 @@
 
   function availableKillers(person, ownKiller = '') {
     const startingIndex = tierOrder.indexOf(person.tier);
+    const banned = new Set(person.bannedKillers || []);
     for (let distance = 0; distance <= 1; distance++) {
       const candidates = new Map();
       const tiers = new Set();
@@ -127,7 +129,7 @@
         if (tier === 'S' || Math.abs(index - startingIndex) !== distance) continue;
         for (const name of person.tiers[tier]) {
           const key = killerKey(name);
-          if (used.has(key) && key !== ownKiller) continue;
+          if (banned.has(key) || (used.has(key) && key !== ownKiller)) continue;
           candidates.set(key, name);
           tiers.add(tier);
         }
@@ -229,6 +231,8 @@
       }
       get('draw-confirmed-empty').hidden = killerCursor > 0;
     }
+    const banGuide = get('draw-ban-guide');
+    banGuide.hidden = phase !== 'killer' || !person || publishButton.disabled;
     board.replaceChildren();
     get('draw-board-title').textContent = phase === 'killer' ? (person ? person.name + 'のティア表' : '') :
       phase === 'order' ? '決定した順番' : phase === 'tier' ? 'ティア結果' : '最終結果';
@@ -249,7 +253,10 @@
           const tile = document.createElement('div');
           const portrait = portraits.get(normalize(name));
           tile.className = 'draw-portrait';
-          const taken = used.has(killerKey(name));
+          const key = killerKey(name);
+          const taken = used.has(key) && !(redrawIndex !== null && person.killer && killerKey(person.killer) === key);
+          const banned = (person.bannedKillers || []).includes(key);
+          if (banned) tile.dataset.banned = '';
           if (taken) tile.dataset.taken = '';
           if (portrait) {
             const img = document.createElement('img');
@@ -261,6 +268,26 @@
           const label = document.createElement('span');
           label.textContent = name + (taken ? '（確定済み）' : '');
           tile.append(label);
+          const inRange = tier !== 'S' && Math.abs(tierOrder.indexOf(tier) - tierOrder.indexOf(person.tier)) <= 1;
+          if (!banGuide.hidden && inRange && (!taken || banned)) {
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'draw-killer-ban';
+            toggle.textContent = banned ? '解除' : 'BAN';
+            toggle.setAttribute('aria-label', name + (banned ? 'のBANを解除' : 'をBAN'));
+            toggle.onclick = () => {
+              if (!canEditKiller()) return;
+              const next = new Set(person.bannedKillers || []);
+              if (banned) next.delete(key);
+              else next.add(key);
+              person.bannedKillers = [...next];
+              render();
+              const replacement = [...board.querySelectorAll('.draw-killer-ban')].find(button =>
+                button.getAttribute('aria-label') === name + (banned ? 'をBAN' : 'のBANを解除'));
+              replacement?.focus({ preventScroll: true });
+            };
+            tile.append(toggle);
+          }
           cards.append(tile);
         }
         row.append(title, cards);
@@ -318,6 +345,7 @@
 
   function selectScreen(screen) {
     if (phase === 'setup' || busy || updatingTiers || screen === phase) return;
+    if (screen !== 'killer') redrawIndex = null;
     phase = screen;
     render();
   }
@@ -430,7 +458,11 @@
     if (index >= killerCursor || !manualCandidates(entry).length || !confirm(entry.name + 'のキラーだけ引き直しますか？')) return;
     redrawIndex = index;
     render();
-    void spin();
+  };
+  cancelRedraw.onclick = () => {
+    if (busy) return;
+    redrawIndex = null;
+    render();
   };
 
   manualPerson.onchange = updateManualChoices;
@@ -511,7 +543,7 @@
       }));
       order = restored.slice(0, draft.orderSize);
       remaining = restored.slice(draft.orderSize);
-      roster = restored.map(({ tier, killer, killerManual, killerNeedsReview, ...entry }) => entry);
+      roster = restored.map(({ tier, killer, killerManual, killerNeedsReview, bannedKillers, ...entry }) => entry);
       phase = draft.phase;
       tierWeights = draft.tierWeights;
       tierCursor = draft.tierCursor;
@@ -544,7 +576,7 @@
     const ready = isScreenReady(phase);
     const { person, values, eligible } = ready ? drawState() : { values: [], person: null };
     const segments = wheelSegments(values);
-    manualForm.hidden = phase !== 'killer' || !ready || publishButton.disabled;
+    manualForm.hidden = phase !== 'killer' || !ready || publishButton.disabled || redrawIndex !== null;
     manualFields.disabled = !canEditKiller();
     if (!manualForm.hidden) {
       manualPerson.replaceChildren(...order.map((entry, i) =>
@@ -595,12 +627,17 @@
       person.name + '　' + (currentIndex + 1) + ' / ' + order.length + (phase === 'killer' ? '　当選ティア ' + person.tier : '') :
       phase === 'order' ? '残り ' + remaining.length + '人' : '';
     if (ready) renderBoard(person, eligible);
-    else get('draw-confirmed').hidden = true;
+    else {
+      get('draw-confirmed').hidden = true;
+      get('draw-ban-guide').hidden = true;
+    }
+    cancelRedraw.hidden = phase !== 'killer' || redrawIndex === null;
     spinButton.hidden = !ready || phase === 'done' || stageComplete || tierReadOnly;
     publishButton.hidden = phase !== 'done' || !ready;
     downloadButton.hidden = phase !== 'done' || !order.length;
+    spinButton.disabled = phase === 'killer' && redrawIndex !== null && !values.length;
     spinButton.textContent = phase === 'tier' && person?.tier ? 'ティアを引き直す' :
-      values.length ? '回す' : '候補なしで次へ';
+      values.length ? '回す' : redrawIndex !== null ? '候補なし' : '候補なしで次へ';
     const fallback = phase === 'killer' && person && eligible.size && !eligible.has(person.tier);
     const waiting = { tier: '参加順を全員分確定すると、ティアを回せます。', killer: 'ティアを全員分確定すると、キラーを回せます。', done: 'キラー抽選が終わると、結果を確認できます。' };
     get('draw-status').textContent = !ready ? waiting[phase] || '' :
@@ -634,12 +671,15 @@
   spinButton.onclick = async () => {
     if (busy || updatingTiers || spinButton.hidden || phase === 'setup') return;
     const { values, person } = drawState();
+    if (redrawIndex !== null && phase === 'killer' && !values.length) return;
     if (phase === 'tier' && person.tier && !confirm(person.name + 'のティアを引き直しますか？')) return;
     const segments = wheelSegments(values);
     const index = segments.length ? randomIndex(segments.length) : 0;
     const name = segments[index]?.value || '';
     busy = true;
     manualFields.disabled = true;
+    cancelRedraw.hidden = true;
+    for (const button of board.querySelectorAll('.draw-killer-ban')) button.disabled = true;
     for (const button of screenButtons) button.disabled = true;
     tierNavigation.disabled = true;
     backToTiers.hidden = true;

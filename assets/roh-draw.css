@@ -100,3 +100,7 @@
 .draw-tier-editor .draw-tier-navigation{margin-top:.45rem}
 #draw-draft-status{margin:.15rem 0 .65rem;color:#f5d59e;font-size:.9rem}
 #draw-download{margin:.4rem}
+#draw-ban-guide{font-size:.85rem;color:#d1d9e6;margin:.3rem 0 .55rem}
+.draw-live .draw-killer-ban{padding:.15rem .35rem;font-size:.66rem;background:#302145;color:#f5e9ff;margin-top:.2rem}
+.draw-portrait[data-banned] img{opacity:.35;filter:grayscale(1)}
+.draw-live .draw-portrait[data-banned] .draw-killer-ban{background:#743c51}
