@@ -6,6 +6,7 @@
   const spinButton = get('draw-spin');
   const openButton = get('open-roh-draw');
   const tierOrder = ['S', 'A', 'B', 'C', 'D'];
+  const drawTiers = tierOrder.slice(1);
   const phaseTitles = { order: '参加順抽選', tier: 'ティア抽選', killer: 'キラー抽選', done: '抽選結果' };
   const normalize = value => value.normalize('NFKC').trim().toLowerCase();
   const portraits = new Map(window.rohKillers.flatMap(killer =>
@@ -129,7 +130,7 @@
   function drawState() {
     const person = phase === 'tier' || phase === 'killer' ? order[cursor] : null;
     if (phase === 'order') return { values: remaining.map(p => p.name), person };
-    if (phase === 'tier') return { values: tierOrder.filter(t => person.tiers[t].length), person };
+    if (phase === 'tier') return { values: drawTiers.filter(t => person.tiers[t].length), person };
     if (phase === 'killer') {
       const { names, tiers } = availableKillers(person);
       return { person, values: names, eligible: tiers };
@@ -229,8 +230,10 @@
       const { submissions } = await rohAdmin.request('list_submitted_tiers', { season_id: seasonId });
       if (select.value !== seasonId) return;
       if (!submissions.length) throw Error('このシーズンには有効な参加者がいません。');
-      const missing = submissions.filter(person => !person.submitted || !tierOrder.some(t => person.tiers?.[t]?.length));
+      const missing = submissions.filter(person => !person.submitted);
       if (missing.length) throw Error('ティア表の提出待ち：' + missing.map(person => person.name).join('、'));
+      const withoutDrawTier = submissions.filter(person => !drawTiers.some(t => person.tiers?.[t]?.length));
+      if (withoutDrawTier.length) throw Error('A〜Dに抽選候補がいません：' + withoutDrawTier.map(person => person.name).join('、'));
       if (new Set(submissions.map(p => normalize(p.name))).size !== submissions.length) {
         throw Error('同じ表示名の参加者がいます。運営名簿で名前を区別してください。');
       }
