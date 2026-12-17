@@ -120,6 +120,24 @@ Deno.serve(async (request) => {
     }
     if (!discordIds.has(discordId)) return json({ error: "DISCORD_ROLE_REQUIRED" }, 403);
 
+    if (action === "upload_member_icon") {
+      const invalid = () => json({ error: "INVALID_IMAGE" }, 400);
+      if (typeof data.png !== "string" || data.png.length > 1400000) return invalid();
+      let bytes: Uint8Array;
+      try {
+        bytes = Uint8Array.from(atob(data.png), c => c.charCodeAt(0));
+      } catch { return invalid(); }
+      const header = [137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,1,128,0,0,1,128];
+      if (bytes.length < 57 || bytes.length > 1048576 ||
+          !header.every((v,i) => bytes[i] === v) ||
+          ![0,0,0,0,73,69,78,68,174,66,96,130].every((v,i) => bytes[bytes.length-12+i] === v)) return invalid();
+      const bucket = supabase.storage.from("roh-member-icons");
+      const path = crypto.randomUUID() + ".png";
+      const { error } = await bucket.upload(path, bytes, { contentType: "image/png", upsert: false });
+      if (error) return json({ error: "UPLOAD_FAILED" }, 500);
+      return json({ url: bucket.getPublicUrl(path).data.publicUrl });
+    }
+
     if (action === "list_submitted_tiers") {
       const { data: submissions, error } = await supabase.rpc("roh_list_submitted_tiers", { p_season_id: data.season_id });
       if (error) return json({ error: "TIER_READ_FAILED" }, 400);
