@@ -41,7 +41,7 @@
 <div id="roster-to-public-options"></div>
 <div class="toolbar"><button id="roster-to-public-cancel" type="button" class="secondary">キャンセル</button><button type="submit">選んだ人を追加</button></div>
 </form>
-</dialog><div id="participants-list"></div></section><section class="panel" id="x-post-panel"><div class="heading"><h2>X募集告知</h2><button class="secondary" id="make-x-post" type="button" disabled>募集文を作成</button></div><p class="sub" id="x-post-guide">シーズン情報の読み込み中…</p><label for="x-post-text">投稿文（編集可）</label><textarea id="x-post-text" rows="9" placeholder="シーズン情報から募集告知文を作成します" disabled></textarea><div class="toolbar"><a class="btn" id="open-x-post" target="_blank" rel="noopener noreferrer" aria-disabled="true">Xの投稿画面を開く</a><button class="secondary" type="button" id="copy-x-post" disabled>告知文をコピー</button></div><p class="sub">公開サイトのURLを含めて投稿文を作成します。募集情報が公式サイトに反映済みか確認し、Xで @rouletteofhell のアカウントを選択して投稿してください。自動投稿は行いません。</p><p class="sub" id="x-post-status" role="status"></p></section><section class="panel" id="news-panel"><div class="heading"><h2>お知らせ</h2><button id="add-news" type="button">＋ お知らせ追加</button></div><div id="news-list"></div></section><section class="panel" id="events-panel"><div class="heading"><h2>イベント</h2><button id="add-events" type="button">＋ イベント追加</button></div><div id="events-list"></div></section><section class="panel" id="staff-panel"><div class="heading"><h2>運営プロフィール</h2><button id="add-staff" type="button">＋ 運営追加</button></div><p class="sub">2名まで。画像は assets 内のファイル名（例：assets/staff-a.webp）または公開HTTPS URL。写真なしでも掲載できます。TwitchとYouTubeは両方登録でき、未入力の配信先は表示されません。</p><div id="staff-list"></div></section><section class="panel" id="members-panel"><div class="heading"><h2>参加者名鑑</h2><button id="add-members" type="button">＋ 参加者追加</button></div><p class="sub">本人が掲載を了承したプロフィールのみ入力してください。シーズン参加履歴は表示名が一致する記録から表示します。</p><div id="members-list"></div></section><section class="panel" id="coaches-panel"><div class="heading"><h2>キラーコーチ管理</h2><button id="add-coaches" type="button">＋ 承認済みコーチ追加</button></div><p class="sub">掲載承認済みの公開情報のみ。申請者の非公開情報・個人連絡先・内部評価は保存しないでください。</p><div id="coaches-list"></div></section><section class="panel" id="archive-panel"><div class="heading"><h2>歴代シーズン</h2><button id="archive-current" type="button">終了シーズンを保存</button></div><p class="sub">終了した現シーズンを保存します。保存後も現在のシーズンは自動で消去されません。同一名称・開始日の記録は内容を更新できます。</p><div id="archive-list"></div><div class="toolbar"><button class="secondary" id="new-season">新シーズンの入力を開始</button></div></section><div class="panel"><h2>公開・バックアップ</h2><p>現在公開されているデータを読み込むか、保存済みJSONを取り込めます。</p><div class="toolbar"><button id="reload" class="secondary">公開データを再読込</button><button id="import" class="secondary">JSONを読み込む</button><input type="file" id="file" accept=".json,application/json" class="sr-only"><a class="btn secondary" href="https://github.com/roh-official/roh-official.github.io/upload/main" target="_blank" rel="noopener noreferrer">GitHub更新画面</a></div></div><div class="panel" id="publish-panel" hidden><h2>GitHubへ反映</h2><ol><li>「更新データをコピー」を押す。</li><li>「GitHub編集画面を開く」を押す。</li><li>編集欄で Ctrl + A、Ctrl + V を押し、変更内容を確認する。</li><li>GitHubの Commit changes で確定する。</li></ol><p class="sub">ほかの運営者が同時に編集すると上書きになる場合があります。変更履歴の確認をお願いします。</p><textarea readonly id="publish-text" aria-label="公開用JSON" style="min-height:150px;font-family:monospace"></textarea><div class="toolbar"><button id="copy-publish" type="button">更新データをコピー</button><a class="btn secondary" href="https://github.com/roh-official/roh-official.github.io/edit/main/roh-data.json" target="_blank" rel="noopener noreferrer">GitHub編集画面を開く</a></div></div><div class="sticky"><div class="toolbar"><button id="prepare-publish" disabled>更新する</button><button id="export" class="secondary" disabled>JSONバックアップ</button><span id="status" role="status">読み込み中…</span></div></div><dialog id="draw-legacy-dialog" aria-labelledby="draw-legacy-title">
+</dialog><p class="sub">各参加者の欄でアイコンを選び、ページ下の「更新する」で公開できます。同じ表示名の参加者名鑑にも反映されます。本人の掲載許可がある画像を選んでください。</p><div id="participants-list"></div></section><section class="panel" id="x-post-panel"><div class="heading"><h2>X募集告知</h2><button class="secondary" id="make-x-post" type="button" disabled>募集文を作成</button></div><p class="sub" id="x-post-guide">シーズン情報の読み込み中…</p><label for="x-post-text">投稿文（編集可）</label><textarea id="x-post-text" rows="9" placeholder="シーズン情報から募集告知文を作成します" disabled></textarea><div class="toolbar"><a class="btn" id="open-x-post" target="_blank" rel="noopener noreferrer" aria-disabled="true">Xの投稿画面を開く</a><button class="secondary" type="button" id="copy-x-post" disabled>告知文をコピー</button></div><p class="sub">公開サイトのURLを含めて投稿文を作成します。募集情報が公式サイトに反映済みか確認し、Xで @rouletteofhell のアカウントを選択して投稿してください。自動投稿は行いません。</p><p class="sub" id="x-post-status" role="status"></p></section><section class="panel" id="news-panel"><div class="heading"><h2>お知らせ</h2><button id="add-news" type="button">＋ お知らせ追加</button></div><div id="news-list"></div></section><section class="panel" id="events-panel"><div class="heading"><h2>イベント</h2><button id="add-events" type="button">＋ イベント追加</button></div><div id="events-list"></div></section><section class="panel" id="staff-panel"><div class="heading"><h2>運営プロフィール</h2><button id="add-staff" type="button">＋ 運営追加</button></div><p class="sub">2名まで。画像は assets 内のファイル名（例：assets/staff-a.webp）または公開HTTPS URL。写真なしでも掲載できます。TwitchとYouTubeは両方登録でき、未入力の配信先は表示されません。</p><div id="staff-list"></div></section><section class="panel" id="members-panel"><div class="heading"><h2>参加者名鑑</h2><button id="add-members" type="button">＋ 参加者追加</button></div><p class="sub">本人が掲載を了承したプロフィールのみ入力してください。シーズン参加履歴は表示名が一致する記録から表示します。</p><div id="members-list"></div></section><section class="panel" id="coaches-panel"><div class="heading"><h2>キラーコーチ管理</h2><button id="add-coaches" type="button">＋ 承認済みコーチ追加</button></div><p class="sub">掲載承認済みの公開情報のみ。申請者の非公開情報・個人連絡先・内部評価は保存しないでください。</p><div id="coaches-list"></div></section><section class="panel" id="archive-panel"><div class="heading"><h2>歴代シーズン</h2><button id="archive-current" type="button">終了シーズンを保存</button></div><p class="sub">終了した現シーズンを保存します。保存後も現在のシーズンは自動で消去されません。同一名称・開始日の記録は内容を更新できます。</p><div id="archive-list"></div><div class="toolbar"><button class="secondary" id="new-season">新シーズンの入力を開始</button></div></section><div class="panel"><h2>公開・バックアップ</h2><p>現在公開されているデータを読み込むか、保存済みJSONを取り込めます。</p><div class="toolbar"><button id="reload" class="secondary">公開データを再読込</button><button id="import" class="secondary">JSONを読み込む</button><input type="file" id="file" accept=".json,application/json" class="sr-only"><a class="btn secondary" href="https://github.com/roh-official/roh-official.github.io/upload/main" target="_blank" rel="noopener noreferrer">GitHub更新画面</a></div></div><div class="panel" id="publish-panel" hidden><h2>GitHubへ反映</h2><ol><li>「更新データをコピー」を押す。</li><li>「GitHub編集画面を開く」を押す。</li><li>編集欄で Ctrl + A、Ctrl + V を押し、変更内容を確認する。</li><li>GitHubの Commit changes で確定する。</li></ol><p class="sub">ほかの運営者が同時に編集すると上書きになる場合があります。変更履歴の確認をお願いします。</p><textarea readonly id="publish-text" aria-label="公開用JSON" style="min-height:150px;font-family:monospace"></textarea><div class="toolbar"><button id="copy-publish" type="button">更新データをコピー</button><a class="btn secondary" href="https://github.com/roh-official/roh-official.github.io/edit/main/roh-data.json" target="_blank" rel="noopener noreferrer">GitHub編集画面を開く</a></div></div><div class="sticky"><div class="toolbar"><button id="prepare-publish" disabled>更新する</button><button id="export" class="secondary" disabled>JSONバックアップ</button><span id="status" role="status">読み込み中…</span></div></div><dialog id="draw-legacy-dialog" aria-labelledby="draw-legacy-title">
 <form id="draw-legacy-form">
 <h2 id="draw-legacy-title">提出済みティア表で抽選を準備</h2>
 <label>参加者<select id="draw-legacy-person"></select></label>
@@ -74,7 +74,32 @@ function check(v){if(!v||typeof v!=='object'||!Array.isArray(v.news)||!Array.isA
 function normalize(v){v=check(v);const src=v.season&&typeof v.season==='object'?v.season:{};const season=emptySeason();for(const key of Object.values(seasonFields)) if(typeof src[key]==='string')season[key]=src[key];if(!['準備中','募集中','抽選待ち','開催中','終了'].includes(season.status))season.status='準備中';season.participants=(Array.isArray(src.participants)?src.participants:[]).map(p=>migratedLinks(p)).map(p=>Object.fromEntries(participantFields.map(([key])=>[key,typeof p[key]==='string'?p[key]:''])));const profiles=Object.fromEntries(Object.entries(profileFields).map(([kind,defs])=>[kind,(Array.isArray(v[kind])?v[kind]:[]).map(row=>migratedLinks(row)).map(row=>Object.fromEntries(defs.map(([k])=>[k,typeof row[k]==='string'?row[k]:''])))]));return {...v,...profiles,...Object.fromEntries(formKeys.map(k=>[k,typeof v[k]==='string'?v[k]:''])),discord:v.discord,x:v.x,news:v.news.map(normalizeItem),events:v.events.map(normalizeItem),season,archive:Array.isArray(v.archive)?v.archive:[]}}function normalizeItem(r){return Object.fromEntries(fields.map(([key])=>[key,typeof r[key]==='string'?r[key]:'']))}
 const pendingIcons=new WeakMap();
 let decodingIcons=0;
-function memberIcon(item,input,grid){
+function refreshSeasonIcons(){
+ document.querySelectorAll('#participants-list .season-icon').forEach(slot=>slot.refresh());
+}
+function seasonIcon(person,grid){
+ const slot=document.createElement('div');
+ slot.className='full season-icon';
+ grid.append(slot);
+ slot.refresh=()=>{
+   slot.replaceChildren();
+   const name=(person.name||'').trim();
+   if(!name){slot.textContent='参加者名を入力するとアイコンを選べます。';return}
+   const matches=data.members.filter(m=>m.name.trim()===name);
+   if(matches.length>1||data.season.participants.filter(p=>p.name.trim()===name).length>1){
+     slot.textContent='アイコンを選ぶ前に表示名の重複を解消してください。';return;
+   }
+   const member=matches[0]||{name};
+   const input=document.createElement('input');
+   input.oninput=()=>{member.image='';change()};
+   memberIcon(member,input,slot,()=>{
+     if(!data.members.includes(member))data.members.push(member);
+     render('members');
+   });
+ };
+ slot.refresh();
+}
+function memberIcon(item,input,grid,onChange=refreshSeasonIcons){
  const panel=document.createElement('div');
  panel.className='full toolbar';
  const preview=new Image(84,84);
@@ -89,16 +114,19 @@ function memberIcon(item,input,grid){
  remove.type='button';remove.className='secondary';remove.textContent='アイコンを外す';
  const note=document.createElement('small');
  note.role='status';
- panel.append(preview,file,remove,note);grid.append(panel);
+ const label=document.createElement('strong');
+ label.textContent='参加者アイコン（名鑑と共通）';
+ panel.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0';
+ panel.append(label,preview,file,remove,note);grid.append(panel);
  function refresh(){
    const src=pendingIcons.get(item);
    const url=src||item.image||'';
-   preview.hidden=!url;
+   preview.hidden=!url;remove.disabled=!url;
    if(src||/^(https:\/\/|assets\/)/.test(url))preview.src=url;
    else preview.removeAttribute('src');
    note.textContent=src?'未公開の画像です。「更新する」でアップロードして公開します。':'JPEG・PNG・WebP（10MBまで）を中央で正方形に切り抜きます。';
  }
- input.addEventListener('input',()=>{pendingIcons.delete(item);refresh()});
+ input.addEventListener('input',()=>{pendingIcons.delete(item);refresh();onChange()});
  remove.onclick=()=>{input.value='';input.dispatchEvent(new Event('input'))};
  file.onchange=async()=>{
    const f=file.files[0];file.value='';
@@ -107,7 +135,7 @@ function memberIcon(item,input,grid){
      note.textContent='10MB以下のJPEG・PNG・WebPを選んでください。';return;
    }
    decodingIcons++;
-   $('members-panel').inert=true;
+   $('participants-list').inert=$('members-panel').inert=true;
    const url=URL.createObjectURL(f);
    try{
      const img=new Image();img.src=url;await img.decode();
@@ -117,28 +145,32 @@ function memberIcon(item,input,grid){
      const png=canvas.toDataURL('image/png');
      if(!png.startsWith('data:image/png;base64,')||png.length>1400000)throw Error();
      if(!panel.isConnected)return;
-     pendingIcons.set(item,png);input.value=item.image='';refresh();change();
+     pendingIcons.set(item,png);input.value=item.image='';refresh();change();onChange();
    }catch{note.textContent='画像を読み込めません。別の画像を選んでください。'}
-   finally{URL.revokeObjectURL(url);decodingIcons--;$('members-panel').inert=false}
+   finally{URL.revokeObjectURL(url);decodingIcons--;$('participants-list').inert=$('members-panel').inert=false}
  };
  refresh();
 }
 async function uploadIcons(){
  if(decodingIcons)throw Error('画像の読み込み後に再度更新してください。');
  if(!data.members.some(item=>pendingIcons.has(item)))return;
- publishing=true;$('members-panel').inert=true;
+ publishing=true;$('participants-list').inert=$('members-panel').inert=true;
  try{
    for(const item of data.members){
      const png=pendingIcons.get(item);
      if(!png)continue;
      status('アイコンをアップロード中…');
-     const {url}=await rohAdmin.request('upload_member_icon',{png:png.split(',')[1]});
+     const {url}=await rohAdmin.request('upload_member_icon',{png:png.split(',')[1]}).catch(e=>{
+       if(e.code==='UPLOAD_FAILED')throw Error('画像を保存できませんでした。再度「更新する」を押してください。');
+       if(e.code==='INVALID_IMAGE')throw Error('画像形式を確認して別の画像を選んでください。');
+       throw e;
+     });
      if(!url)throw Error('アイコンの保存に失敗しました。');
      item.image=url;pendingIcons.delete(item);
    }
- }finally{publishing=false;$('members-panel').inert=false;render('members')}
+ }finally{publishing=false;$('participants-list').inert=$('members-panel').inert=false;render('members')}
 }
-function getItems(kind){return kind==='participants'?data.season.participants:data[kind]}function render(kind){const items=getItems(kind),host=$(kind+'-list');host.replaceChildren();if(!items.length){const e=document.createElement('div');e.className='empty';e.textContent='登録されていません。';host.append(e)}items.forEach((item,i)=>{const box=document.createElement('article');box.className='entry';const bar=document.createElement('div');bar.className='heading';const h=document.createElement('h3');h.textContent=(i+1)+' 件目';const actions=document.createElement('div');actions.className='row-actions';function action(label,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;actions.append(b)}action('上へ','secondary',()=>{if(i){[items[i-1],items[i]]=[items[i],items[i-1]];render(kind);change()}});action('下へ','secondary',()=>{if(i<items.length-1){[items[i+1],items[i]]=[items[i],items[i+1]];render(kind);change()}});action('削除','danger',()=>{if(confirm('この項目を編集データから削除しますか？')){items.splice(i,1);render(kind);change()}});bar.append(h,actions);box.append(bar);const grid=document.createElement('div');grid.className='fields';for(const [key,label,tag] of (kind==='participants'?participantFields:profileFields[kind]||fields)){const l=document.createElement('label');l.textContent=label;if(key==='description')l.className='full';const isCoachType=kind==='coaches'&&key==='type';const ui=document.createElement(isCoachType?'select':tag==='textarea'?'textarea':'input');if(isCoachType){for(const v of ['専門コーチ','全般コーチ','両方']){const opt=document.createElement('option');opt.value=opt.textContent=v;ui.append(opt)}if(!item[key])item[key]='専門コーチ'}else if(tag!=='textarea')ui.type=tag;ui.value=item[key]||'';ui.oninput=()=>{item[key]=ui.value;change()};l.append(ui);grid.append(l);if(kind==="members"&&key==="image")memberIcon(item,ui,grid)}box.append(grid);host.append(box)})}
+function getItems(kind){return kind==='participants'?data.season.participants:data[kind]}function render(kind){const items=getItems(kind),host=$(kind+'-list');host.replaceChildren();if(!items.length){const e=document.createElement('div');e.className='empty';e.textContent='登録されていません。';host.append(e)}items.forEach((item,i)=>{const box=document.createElement('article');box.className='entry';const bar=document.createElement('div');bar.className='heading';const h=document.createElement('h3');h.textContent=(i+1)+' 件目';const actions=document.createElement('div');actions.className='row-actions';function action(label,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;actions.append(b)}action('上へ','secondary',()=>{if(i){[items[i-1],items[i]]=[items[i],items[i-1]];render(kind);change()}});action('下へ','secondary',()=>{if(i<items.length-1){[items[i+1],items[i]]=[items[i],items[i+1]];render(kind);change()}});action('削除','danger',()=>{if(confirm('この項目を編集データから削除しますか？')){items.splice(i,1);render(kind);change()}});bar.append(h,actions);box.append(bar);const grid=document.createElement('div');grid.className='fields';for(const [key,label,tag] of (kind==='participants'?participantFields:profileFields[kind]||fields)){const l=document.createElement('label');l.textContent=label;if(key==='description')l.className='full';const isCoachType=kind==='coaches'&&key==='type';const ui=document.createElement(isCoachType?'select':tag==='textarea'?'textarea':'input');if(isCoachType){for(const v of ['専門コーチ','全般コーチ','両方']){const opt=document.createElement('option');opt.value=opt.textContent=v;ui.append(opt)}if(!item[key])item[key]='専門コーチ'}else if(tag!=='textarea')ui.type=tag;ui.value=item[key]||'';ui.oninput=()=>{item[key]=ui.value;change();if(key==="name"&&(kind==="members"||kind==="participants"))refreshSeasonIcons()};l.append(ui);grid.append(l);if(kind==="members"&&key==="image")memberIcon(item,ui,grid)}if(kind==='participants')seasonIcon(item,grid);box.append(grid);host.append(box)});if(kind==='members')refreshSeasonIcons()}
 function show(v){data=normalize(v);$('discord').value=data.discord;$('x').value=data.x;for(const kind of kinds)render(kind);for(const key of formKeys)$(key).value=data[key];renderArchive();for(const [id,key] of Object.entries(seasonFields))$(id).value=data.season[key];dirty=false;ready=true;$('export').disabled=false;$('prepare-publish').disabled=false;$('publish-panel').hidden=true;status('データ読み込み完了');xPostEdited=false;refreshXPost()}
 const rohOfficialUrl='https://roh-official.github.io/';
 let xPostEdited=false;
